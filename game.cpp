@@ -2,8 +2,8 @@
 //  game.cpp  -  Rush Hour Taxi Game (C++ / FreeGLUT)
 //  Department of Computing - Programming Fundamentals Project
 //
-//  Milestone 3: City obstacles (trees & crates), 2-cell spawn safe
-//               zone around (19, 0), and array-based BFS connectivity.
+//  Milestone 4: 8-state machine (gameState 0..7), Main Menu,
+//               Instructions screen, and Driver & Taxi Setup screen.
 //
 //  HOW TO BUILD AND RUN:
 //    make clean
@@ -93,6 +93,53 @@ const int CELL_BOX = 3;
 // Keep roads within Manhattan distance 2 of start (19, 0) completely clear.
 const int SAFE_START_RADIUS = 2;
 
+// 8-state machine values for gameState (0..7).
+const int STATE_MENU = 0;
+const int STATE_SETUP = 1;
+const int STATE_LEADERBOARD = 2;
+const int STATE_INSTRUCTIONS = 3;
+const int STATE_PLAYING = 4;
+const int STATE_PAUSED = 5;
+const int STATE_WIN = 6;
+const int STATE_LOSE = 7;
+
+// Taxi types selected on the Driver & Taxi Setup screen.
+const int TAXI_YELLOW = 0; // Fast taxi
+const int TAXI_RED = 1;    // Armored taxi (lower obstacle penalty)
+
+// Shared UI card and button geometry.
+const int MENU_BTN_X = 340;
+const int MENU_BTN_W = 340;
+const int MENU_BTN_H = 54;
+const int MENU_PLAY_Y = 420;
+const int MENU_SCORES_Y = 348;
+const int MENU_RULES_Y = 276;
+const int MENU_EXIT_Y = 204;
+
+const int SETUP_YELLOW_X = 180;
+const int SETUP_RED_X = 525;
+const int SETUP_TAXI_Y = 345;
+const int SETUP_TAXI_W = 315;
+const int SETUP_TAXI_H = 122;
+const int SETUP_START_X = 180;
+const int SETUP_START_Y = 240;
+const int SETUP_START_W = 660;
+const int SETUP_START_H = 58;
+
+const int BACK_BTN_X = 360;
+const int BACK_BTN_Y = 45;
+const int BACK_BTN_W = 300;
+const int BACK_BTN_H = 50;
+
+const int RESTART_BTN_X = 210;
+const int RESTART_BTN_Y = 175;
+const int MENU_BTN2_X = 550;
+const int MENU_BTN2_Y = 175;
+const int END_BTN_W = 260;
+const int END_BTN_H = 54;
+
+const string HIGHSCORE_FILE = "highscores.txt";
+
 // ============================================================
 //  GLOBAL STATE VARIABLES
 // ============================================================
@@ -103,6 +150,14 @@ int board[BOARD_ROWS][BOARD_COLS];
 // Physical window size updated by ReshapeWindow() for accurate scaling.
 int currentWinW = WINDOW_WIDTH;
 int currentWinH = WINDOW_HEIGHT;
+
+// 8-state machine & Driver/Taxi setup state.
+int gameState = STATE_MENU;
+int taxiType = TAXI_YELLOW;
+string playerName = "Driver";
+bool setupNameEdited = false;
+int menuHover = -1; // Hover highlight index for menu/setup buttons
+int animTick = 0;
 
 // ============================================================
 //  COORDINATE & DRAWING HELPERS
@@ -140,6 +195,85 @@ void drawBoxOutline(int x, int y, int width, int height, int thickness,
   DrawLine(x, y + height, x + width, y + height, thickness, color);
   DrawLine(x, y, x, y + height, thickness, color);
   DrawLine(x + width, y, x + width, y + height, thickness, color);
+}
+
+/**
+ * FUNCTION: formatTime
+ * Purpose: Formats seconds into a zero-padded "MM:SS" string.
+ * Parameters: totalSeconds - seconds to format.
+ * Returns: String such as "03:00" or "00:09".
+ * Concepts: Integer division (/ 60), modulo (% 60), string concatenation.
+ */
+string formatTime(int totalSeconds) {
+  if (totalSeconds < 0) {
+    totalSeconds = 0;
+  }
+  int minutes = totalSeconds / 60;
+  int seconds = totalSeconds % 60;
+  string minText = Num2Str(minutes);
+  if (minutes < 10) {
+    minText = "0" + minText;
+  }
+  string secText = Num2Str(seconds);
+  if (seconds < 10) {
+    secText = "0" + secText;
+  }
+  return minText + ":" + secText;
+}
+
+/**
+ * FUNCTION: drawSmallText
+ * Purpose: Renders crisp 12px Helvetica bitmap text for hints and badges.
+ * Parameters: x, y - bottom-left pixel coordinates; text - string; color[] - RGB.
+ * Concepts: FreeGLUT bitmap character loop.
+ */
+void drawSmallText(int x, int y, string text, float color[]) {
+  glColor3fv(color);
+  glRasterPos2i(x, y);
+  for (int i = 0; i < (int)text.size(); i++) {
+    glutBitmapCharacter(GLUT_BITMAP_HELVETICA_12, text[i]);
+  }
+}
+
+/**
+ * FUNCTION: drawMediumText
+ * Purpose: Renders 18px Helvetica bitmap text for headings and menu buttons.
+ * Parameters: x, y - bottom-left pixel coordinates; text - string; color[] - RGB.
+ * Concepts: Loop-based bitmap character rendering.
+ */
+void drawMediumText(int x, int y, string text, float color[]) {
+  glColor3fv(color);
+  glRasterPos2i(x, y);
+  for (int i = 0; i < (int)text.size(); i++) {
+    glutBitmapCharacter(GLUT_BITMAP_HELVETICA_18, text[i]);
+  }
+}
+
+/**
+ * FUNCTION: drawKeycap
+ * Purpose: Draws a crisp keyboard keycap badge (e.g. "SPACE", "A", "P").
+ * Parameters: x, y - bottom-left position; label - key text; width - badge px.
+ * Concepts: Reusable flat UI component helper.
+ */
+void drawKeycap(int x, int y, string label, int width) {
+  DrawRectangle(x + 1, y - 1, width, 16, COL_INK);
+  DrawRectangle(x, y, width, 16, COL_CARD);
+  drawBoxOutline(x, y, width, 16, 1, COL_INK);
+  drawSmallText(x + 5, y + 4, label, COL_INK);
+}
+
+/**
+ * FUNCTION: drawBlueprintBackdrop
+ * Purpose: Draws subtle minimalist blueprint grid lines behind UI cards.
+ * Concepts: Loop-generated architectural vector grid.
+ */
+void drawBlueprintBackdrop() {
+  for (int x = 0; x <= WINDOW_WIDTH; x += 60) {
+    DrawLine(x, 0, x, WINDOW_HEIGHT, 1, COL_BORDER);
+  }
+  for (int y = 0; y <= WINDOW_HEIGHT; y += 60) {
+    DrawLine(0, y, WINDOW_WIDTH, y, 1, COL_BORDER);
+  }
 }
 
 // ============================================================
@@ -456,6 +590,305 @@ void displayBoard() {
 }
 
 // ============================================================
+//  UI SCREENS (8-STATE MACHINE: STATES 0..7)
+// ============================================================
+
+/**
+ * FUNCTION: displayMenu
+ * Purpose: Draws the Main Menu card (STATE_MENU = 0) with navigation to
+ *          Setup, Leaderboard, Instructions, and Exit.
+ * Concepts: Hover highlights and clean blueprint card layout.
+ */
+void displayMenu() {
+  drawBlueprintBackdrop();
+
+  DrawRectangle(195, 130, 640, 580, COL_BORDER);
+  DrawRectangle(190, 135, 640, 580, COL_PANEL);
+  drawBoxOutline(190, 135, 640, 580, 2, COL_INK);
+  DrawRectangle(190, 707, 640, 8, COL_GOLD);
+
+  DrawString(385, 635, "RUSH HOUR TAXI", COL_INK);
+  drawMediumText(286, 588,
+                 "20 x 20 City Dispatch  |  Goal: " + Num2Str(WIN_SCORE) +
+                     "+ pts in " + formatTime(GAME_TIME_LIMIT),
+                 COL_MUTED);
+  DrawLine(240, 558, 780, 558, 1, COL_BORDER);
+
+  // Primary action: go to Driver & Taxi Setup.
+  DrawRectangle(MENU_BTN_X + 2, MENU_PLAY_Y - 2, MENU_BTN_W, MENU_BTN_H,
+                COL_INK);
+  DrawRectangle(MENU_BTN_X, MENU_PLAY_Y, MENU_BTN_W, MENU_BTN_H, COL_GREEN);
+  drawBoxOutline(MENU_BTN_X, MENU_PLAY_Y, MENU_BTN_W, MENU_BTN_H,
+                 (menuHover == 0) ? 3 : 2, COL_INK);
+  DrawString(410, MENU_PLAY_Y + 18, "PLAY (ENTER)", COL_WHITE);
+
+  // Secondary menu buttons.
+  DrawRectangle(MENU_BTN_X, MENU_SCORES_Y, MENU_BTN_W, MENU_BTN_H,
+                (menuHover == 1) ? COL_MINT : COL_CARD);
+  drawBoxOutline(MENU_BTN_X, MENU_SCORES_Y, MENU_BTN_W, MENU_BTN_H,
+                 (menuHover == 1) ? 2 : 1, COL_INK);
+  drawMediumText(430, MENU_SCORES_Y + 19, "Leaderboard (F1)", COL_INK);
+
+  DrawRectangle(MENU_BTN_X, MENU_RULES_Y, MENU_BTN_W, MENU_BTN_H,
+                (menuHover == 2) ? COL_BLUE_TINT : COL_CARD);
+  drawBoxOutline(MENU_BTN_X, MENU_RULES_Y, MENU_BTN_W, MENU_BTN_H,
+                 (menuHover == 2) ? 2 : 1, COL_INK);
+  drawMediumText(455, MENU_RULES_Y + 19, "Rules (F2)", COL_INK);
+
+  DrawRectangle(MENU_BTN_X, MENU_EXIT_Y, MENU_BTN_W, MENU_BTN_H,
+                (menuHover == 3) ? COL_RED_TINT : COL_CARD);
+  drawBoxOutline(MENU_BTN_X, MENU_EXIT_Y, MENU_BTN_W, MENU_BTN_H,
+                 (menuHover == 3) ? 2 : 1, COL_INK);
+  drawMediumText(462, MENU_EXIT_Y + 19, "Exit (ESC)",
+                 (menuHover == 3) ? COL_CORAL : COL_INK);
+
+  drawSmallText(298, 160,
+                "ENTER: Driver Setup  |  F1: Leaderboard  |  F2: Rules  |  ESC: Exit",
+                COL_MUTED);
+}
+
+/**
+ * FUNCTION: displaySetup
+ * Purpose: Draws the Driver & Taxi Setup screen (STATE_SETUP = 1) with live
+ *          name input and Yellow/Red taxi selection cards.
+ * Concepts: Blinking cursor via animTick and toggleable option cards.
+ */
+void displaySetup() {
+  drawBlueprintBackdrop();
+
+  DrawRectangle(135, 90, 760, 655, COL_BORDER);
+  DrawRectangle(130, 95, 760, 655, COL_PANEL);
+  drawBoxOutline(130, 95, 760, 655, 2, COL_INK);
+  DrawRectangle(130, 742, 760, 8, COL_GOLD);
+
+  DrawString(355, 695, "DRIVER & TAXI SETUP", COL_INK);
+  drawMediumText(280, 655, "Enter your name and pick a cab before starting",
+                 COL_MUTED);
+  DrawLine(180, 634, 840, 634, 1, COL_BORDER);
+
+  // Driver name input box.
+  drawMediumText(180, 594, "1. Driver Name (type letters, Backspace to edit):",
+                 COL_INK);
+  DrawRectangle(180, 530, 660, 50, COL_ROAD_A);
+  drawBoxOutline(180, 530, 660, 50, 2, COL_INK);
+  DrawRectangle(180, 530, 6, 50, COL_GREEN);
+  string shownName = playerName.empty() ? "Driver" : playerName;
+  string cursor = ((animTick / 8) % 2 == 0) ? "|" : "";
+  DrawString(202, 547, shownName + cursor, COL_INK);
+
+  // Taxi selection pills.
+  drawMediumText(180, 484, "2. Choose Taxi (Left / Right / Tab or Click):",
+                 COL_INK);
+
+  bool yelSel = (taxiType == TAXI_YELLOW);
+  DrawRectangle(SETUP_YELLOW_X, SETUP_TAXI_Y, SETUP_TAXI_W, SETUP_TAXI_H,
+                yelSel ? COL_YELLOW_TINT
+                       : ((menuHover == 4) ? COL_CARD : COL_ROAD_A));
+  drawBoxOutline(SETUP_YELLOW_X, SETUP_TAXI_Y, SETUP_TAXI_W, SETUP_TAXI_H,
+                 yelSel ? 3 : 1, yelSel ? COL_INK : COL_BORDER);
+  if (yelSel) {
+    DrawRectangle(SETUP_YELLOW_X, SETUP_TAXI_Y, 6, SETUP_TAXI_H, COL_GOLD);
+    drawSmallText(SETUP_YELLOW_X + 228, SETUP_TAXI_Y + 98, "SELECTED",
+                  COL_AMBER_TEXT);
+  }
+  drawMediumText(SETUP_YELLOW_X + 18, SETUP_TAXI_Y + 86, "YELLOW TAXI (Fast)",
+                 COL_INK);
+  drawSmallText(SETUP_YELLOW_X + 18, SETUP_TAXI_Y + 58,
+                "- Faster Auto-Drive cadence", COL_INK);
+  drawSmallText(SETUP_YELLOW_X + 18, SETUP_TAXI_Y + 38,
+                "- Obstacle: -" + Num2Str(YELLOW_OBS_PENALTY) +
+                    "  |  Car: -" + Num2Str(YELLOW_CAR_PENALTY),
+                COL_CORAL);
+  drawSmallText(SETUP_YELLOW_X + 18, SETUP_TAXI_Y + 18,
+                "- High agility city racer", COL_MUTED);
+
+  bool redSel = (taxiType == TAXI_RED);
+  DrawRectangle(SETUP_RED_X, SETUP_TAXI_Y, SETUP_TAXI_W, SETUP_TAXI_H,
+                redSel ? COL_RED_TINT
+                       : ((menuHover == 5) ? COL_CARD : COL_ROAD_A));
+  drawBoxOutline(SETUP_RED_X, SETUP_TAXI_Y, SETUP_TAXI_W, SETUP_TAXI_H,
+                 redSel ? 3 : 1, redSel ? COL_INK : COL_BORDER);
+  if (redSel) {
+    DrawRectangle(SETUP_RED_X, SETUP_TAXI_Y, 6, SETUP_TAXI_H, COL_CORAL);
+    drawSmallText(SETUP_RED_X + 228, SETUP_TAXI_Y + 98, "SELECTED", COL_CORAL);
+  }
+  drawMediumText(SETUP_RED_X + 18, SETUP_TAXI_Y + 86, "RED TAXI (Armored)",
+                 COL_INK);
+  drawSmallText(SETUP_RED_X + 18, SETUP_TAXI_Y + 58,
+                "- Armored obstacle penalty (-" + Num2Str(RED_OBS_PENALTY) +
+                    ")!",
+                COL_GREEN);
+  drawSmallText(SETUP_RED_X + 18, SETUP_TAXI_Y + 38,
+                "- Obstacle: -" + Num2Str(RED_OBS_PENALTY) +
+                    "  |  Car: -" + Num2Str(RED_CAR_PENALTY),
+                COL_INK);
+  drawSmallText(SETUP_RED_X + 18, SETUP_TAXI_Y + 18,
+                "- Heavy-duty armored cab", COL_MUTED);
+
+  DrawRectangle(SETUP_START_X + 2, SETUP_START_Y - 2, SETUP_START_W,
+                SETUP_START_H, COL_INK);
+  DrawRectangle(SETUP_START_X, SETUP_START_Y, SETUP_START_W, SETUP_START_H,
+                COL_GREEN);
+  drawBoxOutline(SETUP_START_X, SETUP_START_Y, SETUP_START_W, SETUP_START_H,
+                 (menuHover == 0) ? 3 : 2, COL_INK);
+  DrawString(378, SETUP_START_Y + 20, "START SHIFT  (ENTER)", COL_WHITE);
+
+  drawSmallText(286, 175,
+                "Left/Right/Tab: Switch Taxi  |  ENTER: Start Shift  |  ESC: Main Menu",
+                COL_MUTED);
+
+  DrawRectangle(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, COL_PANEL);
+  drawBoxOutline(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, 2, COL_INK);
+  drawMediumText(BACK_BTN_X + 60, BACK_BTN_Y + 18, "Back to Menu (ESC)",
+                 COL_INK);
+}
+
+/**
+ * FUNCTION: displayLeaderboard
+ * Purpose: Displays the Leaderboard card (STATE_LEADERBOARD = 2). File I/O
+ *          loading from highscores.txt will be connected in Milestone 11.
+ */
+void displayLeaderboard() {
+  drawBlueprintBackdrop();
+
+  DrawRectangle(165, 125, 700, 585, COL_BORDER);
+  DrawRectangle(160, 130, 700, 585, COL_PANEL);
+  drawBoxOutline(160, 130, 700, 585, 2, COL_INK);
+  DrawRectangle(160, 707, 700, 8, COL_GREEN);
+
+  DrawString(395, 755, "LEADERBOARD", COL_INK);
+  drawMediumText(235, 655, "Top 5 Drivers (" + HIGHSCORE_FILE + ")", COL_MUTED);
+  DrawLine(210, 635, 810, 635, 1, COL_BORDER);
+  drawMediumText(300, 430, "High score saving arrives in Milestone 11!",
+                 COL_MUTED);
+
+  DrawRectangle(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, COL_PANEL);
+  drawBoxOutline(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, 2, COL_INK);
+  drawMediumText(BACK_BTN_X + 42, BACK_BTN_Y + 18, "Back to Menu (M / ESC)",
+                 COL_INK);
+}
+
+/**
+ * FUNCTION: displayInstructions
+ * Purpose: Draws controls, scoring, and winning rules (STATE_INSTRUCTIONS = 3).
+ */
+void displayInstructions() {
+  drawBlueprintBackdrop();
+
+  DrawRectangle(95, 120, 840, 600, COL_BORDER);
+  DrawRectangle(90, 125, 840, 600, COL_PANEL);
+  drawBoxOutline(90, 125, 840, 600, 2, COL_INK);
+  DrawRectangle(90, 717, 840, 8, COL_CYAN);
+
+  DrawString(332, 760, "INSTRUCTIONS & RULES", COL_INK);
+
+  drawMediumText(130, 672, "Controls:", COL_CYAN);
+  drawKeycap(150, 636, "WASD / ARROWS", 116);
+  drawMediumText(278, 638, "Drive your taxi on the 20 x 20 city map", COL_INK);
+  drawKeycap(150, 600, "SPACE", 56);
+  drawMediumText(218, 602, "Pick up waiting passenger / Drop off at Flag",
+                 COL_INK);
+  drawKeycap(150, 564, "A", 22);
+  drawMediumText(182, 566, "Toggle Auto-Drive   |   ", COL_INK);
+  drawKeycap(402, 564, "P", 22);
+  drawMediumText(434, 566, "Pause", COL_INK);
+  drawKeycap(150, 528, "R", 22);
+  drawMediumText(182, 530, "Restart Shift   |   ", COL_INK);
+  drawKeycap(356, 528, "M / ESC", 66);
+  drawMediumText(432, 530, "Main Menu", COL_INK);
+
+  DrawLine(130, 502, 890, 502, 1, COL_BORDER);
+
+  drawMediumText(130, 466, "Scoring & Penalties:", COL_GREEN);
+  drawMediumText(150, 430,
+                 "+" + Num2Str(PASSENGER_DROP_REWARD) +
+                     " pts : Drop off passenger at Green Flag",
+                 COL_GREEN);
+  drawMediumText(150, 394,
+                 "+" + Num2Str(OVERTAKE_BONUS) +
+                     " pt   : Cleanly overtake an AI car",
+                 COL_CYAN);
+  drawMediumText(150, 358,
+                 "-" + Num2Str(YELLOW_OBS_PENALTY) +
+                     " pts  : Hit Building / Tree / Box (-" +
+                     Num2Str(RED_OBS_PENALTY) + " Red Taxi)",
+                 COL_CORAL);
+  drawMediumText(150, 322,
+                 "-" + Num2Str(YELLOW_CAR_PENALTY) +
+                     " pts  : Hit AI Car with Yellow Taxi (-" +
+                     Num2Str(RED_CAR_PENALTY) + " Red Taxi)",
+                 COL_CORAL);
+  drawMediumText(150, 286,
+                 "-" + Num2Str(PEDESTRIAN_PENALTY) +
+                     " pts  : Drive directly into waiting pedestrian",
+                 COL_CORAL);
+
+  DrawLine(130, 260, 890, 260, 1, COL_BORDER);
+
+  drawMediumText(130, 224, "Winning Rule:", COL_INK);
+  drawMediumText(150, 188,
+                 "Score " + Num2Str(WIN_SCORE) + " or more points within " +
+                     formatTime(GAME_TIME_LIMIT) + " (" +
+                     Num2Str(GAME_TIME_LIMIT) + "s).",
+                 COL_MUTED);
+
+  DrawRectangle(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, COL_PANEL);
+  drawBoxOutline(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, 2, COL_INK);
+  drawMediumText(BACK_BTN_X + 42, BACK_BTN_Y + 18, "Back to Menu (M / ESC)",
+                 COL_INK);
+}
+
+/**
+ * FUNCTION: displayGameOver
+ * Purpose: Draws the Win/Lose summary card (STATE_WIN = 6 / STATE_LOSE = 7).
+ */
+void displayGameOver() {
+  drawBlueprintBackdrop();
+
+  DrawRectangle(165, 155, 700, 545, COL_BORDER);
+  DrawRectangle(160, 160, 700, 545, COL_PANEL);
+  drawBoxOutline(160, 160, 700, 545, 2, COL_INK);
+  DrawRectangle(160, 697, 700, 8,
+                (gameState == STATE_WIN) ? COL_GREEN : COL_CORAL);
+
+  if (gameState == STATE_WIN) {
+    DrawString(410, 635, "YOU WON!", COL_GREEN);
+    drawMediumText(280, 580,
+                   "Goal reached: " + Num2Str(WIN_SCORE) + "+ points within " +
+                       formatTime(GAME_TIME_LIMIT) + "!",
+                   COL_INK);
+  } else {
+    DrawString(410, 635, "TIME UP!", COL_CORAL);
+    drawMediumText(265, 580,
+                   "Time (" + formatTime(GAME_TIME_LIMIT) +
+                       ") ended before reaching " + Num2Str(WIN_SCORE) +
+                       " points.",
+                   COL_INK);
+  }
+
+  DrawRectangle(250, 385, 520, 130, COL_ROAD_A);
+  drawBoxOutline(250, 385, 520, 130, 1, COL_BORDER);
+  drawMediumText(290, 465, "Driver: " + playerName, COL_CYAN);
+  drawMediumText(290, 420,
+                 "Taxi: " +
+                     string((taxiType == TAXI_RED) ? "Red (Armored)"
+                                                   : "Yellow (Fast)"),
+                 COL_INK);
+
+  DrawRectangle(RESTART_BTN_X + 2, RESTART_BTN_Y - 2, END_BTN_W, END_BTN_H,
+                COL_INK);
+  DrawRectangle(RESTART_BTN_X, RESTART_BTN_Y, END_BTN_W, END_BTN_H, COL_GREEN);
+  drawBoxOutline(RESTART_BTN_X, RESTART_BTN_Y, END_BTN_W, END_BTN_H, 2,
+                 COL_INK);
+  drawMediumText(RESTART_BTN_X + 68, RESTART_BTN_Y + 19, "Play Again (R)",
+                 COL_WHITE);
+
+  DrawRectangle(MENU_BTN2_X, MENU_BTN2_Y, END_BTN_W, END_BTN_H, COL_CARD);
+  drawBoxOutline(MENU_BTN2_X, MENU_BTN2_Y, END_BTN_W, END_BTN_H, 2, COL_INK);
+  drawMediumText(MENU_BTN2_X + 64, MENU_BTN2_Y + 19, "Main Menu (M)", COL_INK);
+}
+
+// ============================================================
 //  OPENGL SETUP & CALLBACKS
 // ============================================================
 
@@ -497,27 +930,243 @@ void ReshapeWindow(int w, int h) {
 
 /**
  * FUNCTION: GameDisplay
- * Purpose: FreeGLUT display callback; clears canvas, draws the 20x20 city
- *          board, and swaps double buffers.
- * Concepts: Event-driven display loop.
+ * Purpose: FreeGLUT display callback; clears screen and renders whichever of
+ *          the 8 states (gameState 0..7) is active.
+ * Concepts: Event-driven display dispatch across an 8-state machine.
  */
 void GameDisplay() {
   glClearColor(COL_BG[0], COL_BG[1], COL_BG[2], 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
-  displayBoard();
+
+  if (gameState == STATE_MENU) {
+    displayMenu();
+  } else if (gameState == STATE_SETUP) {
+    displaySetup();
+  } else if (gameState == STATE_LEADERBOARD) {
+    displayLeaderboard();
+  } else if (gameState == STATE_INSTRUCTIONS) {
+    displayInstructions();
+  } else if (gameState == STATE_PLAYING || gameState == STATE_PAUSED) {
+    displayBoard();
+    if (gameState == STATE_PAUSED) {
+      DrawRectangle(250, 390, 280, 74, COL_PANEL);
+      drawBoxOutline(250, 390, 280, 74, 2, COL_INK);
+      DrawString(332, 422, "PAUSED", COL_INK);
+      drawSmallText(286, 402, "Press P to resume | M: Menu", COL_MUTED);
+    } else {
+      drawSmallText(BOARD_START_X, 10,
+                    "Board preview  |  P: Pause  |  M / ESC: Menu  (Driving arrives in Milestone 5)",
+                    COL_MUTED);
+    }
+  } else if (gameState == STATE_WIN || gameState == STATE_LOSE) {
+    displayGameOver();
+  }
+
   glutSwapBuffers();
 }
 
 /**
+ * FUNCTION: NonPrintableKeys
+ * Purpose: Handles special keys (F1/F2 shortcuts on Menu, Left/Right taxi
+ *          toggle on Setup).
+ * Parameters: key - GLUT_KEY_* constant; x, y - mouse position (unused).
+ * Concepts: State-dependent special-key dispatch.
+ */
+void NonPrintableKeys(int key, int x, int y) {
+  if (gameState == STATE_MENU) {
+    if (key == GLUT_KEY_F1) {
+      gameState = STATE_LEADERBOARD;
+    } else if (key == GLUT_KEY_F2) {
+      gameState = STATE_INSTRUCTIONS;
+    }
+  } else if (gameState == STATE_SETUP) {
+    if (key == GLUT_KEY_LEFT) {
+      taxiType = TAXI_YELLOW;
+    } else if (key == GLUT_KEY_RIGHT) {
+      taxiType = TAXI_RED;
+    }
+  }
+  glutPostRedisplay();
+}
+
+/**
  * FUNCTION: PrintableKeys
- * Purpose: FreeGLUT keyboard callback; closes the window when ESC is pressed.
+ * Purpose: Handles ASCII keyboard navigation across all 8 game states,
+ *          including live Driver Name typing on STATE_SETUP.
  * Parameters: key - ASCII key code; x, y - mouse position (unused).
- * Concepts: Event-driven keyboard handling.
+ * Concepts: Event-driven keyboard handling and character validation.
  */
 void PrintableKeys(unsigned char key, int x, int y) {
-  if (key == KEY_ESC) {
-    exit(0);
+  if (gameState == STATE_MENU) {
+    if (key == 13 || key == 10) {
+      gameState = STATE_SETUP;
+    } else if (key == 'l' || key == 'L') {
+      gameState = STATE_LEADERBOARD;
+    } else if (key == 'i' || key == 'I') {
+      gameState = STATE_INSTRUCTIONS;
+    } else if (key == KEY_ESC) {
+      exit(0);
+    }
+  } else if (gameState == STATE_SETUP) {
+    if (key == 13 || key == 10) {
+      if (playerName.empty()) {
+        playerName = "Driver";
+      }
+      gameState = STATE_PLAYING;
+    } else if (key == KEY_ESC) {
+      gameState = STATE_MENU;
+    } else if (key == 9) { // Tab toggles Yellow <-> Red taxi
+      taxiType = (taxiType == TAXI_YELLOW) ? TAXI_RED : TAXI_YELLOW;
+    } else if (key == 8 || key == 127) { // Backspace
+      if (!playerName.empty()) {
+        playerName.erase(playerName.size() - 1, 1);
+      }
+      setupNameEdited = true;
+    } else if (key >= 32 && key <= 126 && (int)playerName.size() < 16) {
+      if (!setupNameEdited && playerName == "Driver") {
+        playerName = "";
+        setupNameEdited = true;
+      }
+      playerName += (char)key;
+    }
+  } else if (gameState == STATE_LEADERBOARD ||
+             gameState == STATE_INSTRUCTIONS) {
+    if (key == 'm' || key == 'M' || key == KEY_ESC) {
+      gameState = STATE_MENU;
+    }
+  } else if (gameState == STATE_PLAYING || gameState == STATE_PAUSED) {
+    if (key == 'p' || key == 'P') {
+      gameState = (gameState == STATE_PLAYING) ? STATE_PAUSED : STATE_PLAYING;
+    } else if (key == 'm' || key == 'M' || key == KEY_ESC) {
+      gameState = STATE_MENU;
+    }
+  } else if (gameState == STATE_WIN || gameState == STATE_LOSE) {
+    if (key == 'r' || key == 'R') {
+      gameState = STATE_PLAYING;
+    } else if (key == 'm' || key == 'M' || key == KEY_ESC) {
+      gameState = STATE_MENU;
+    }
   }
+  glutPostRedisplay();
+}
+
+/**
+ * FUNCTION: MouseMoved
+ * Purpose: Updates hover highlights on Menu and Setup buttons.
+ * Parameters: x, y - physical mouse coordinates.
+ * Concepts: Mouse scaling and Y-inversion for OpenGL coordinates.
+ */
+void MouseMoved(int x, int y) {
+  int glX = (x * WINDOW_WIDTH) / currentWinW;
+  int glY = WINDOW_HEIGHT - ((y * WINDOW_HEIGHT) / currentWinH);
+  int nextHover = -1;
+
+  if (gameState == STATE_MENU) {
+    if (glX >= MENU_BTN_X && glX <= MENU_BTN_X + MENU_BTN_W) {
+      if (glY >= MENU_PLAY_Y && glY <= MENU_PLAY_Y + MENU_BTN_H) {
+        nextHover = 0;
+      } else if (glY >= MENU_SCORES_Y && glY <= MENU_SCORES_Y + MENU_BTN_H) {
+        nextHover = 1;
+      } else if (glY >= MENU_RULES_Y && glY <= MENU_RULES_Y + MENU_BTN_H) {
+        nextHover = 2;
+      } else if (glY >= MENU_EXIT_Y && glY <= MENU_EXIT_Y + MENU_BTN_H) {
+        nextHover = 3;
+      }
+    }
+  } else if (gameState == STATE_SETUP) {
+    if (glX >= SETUP_START_X && glX <= SETUP_START_X + SETUP_START_W &&
+        glY >= SETUP_START_Y && glY <= SETUP_START_Y + SETUP_START_H) {
+      nextHover = 0;
+    } else if (glX >= SETUP_YELLOW_X && glX <= SETUP_YELLOW_X + SETUP_TAXI_W &&
+               glY >= SETUP_TAXI_Y && glY <= SETUP_TAXI_Y + SETUP_TAXI_H) {
+      nextHover = 4;
+    } else if (glX >= SETUP_RED_X && glX <= SETUP_RED_X + SETUP_TAXI_W &&
+               glY >= SETUP_TAXI_Y && glY <= SETUP_TAXI_Y + SETUP_TAXI_H) {
+      nextHover = 5;
+    }
+  }
+
+  if (nextHover != menuHover) {
+    menuHover = nextHover;
+    glutPostRedisplay();
+  }
+}
+
+/**
+ * FUNCTION: MouseClicked
+ * Purpose: Handles left clicks across Menu, Setup, Leaderboard, Instructions,
+ *          and Game Over buttons.
+ * Parameters: button, state, x, y - mouse event data.
+ * Concepts: Hit-box checks with scaled OpenGL coordinates.
+ */
+void MouseClicked(int button, int state, int x, int y) {
+  if (button != GLUT_LEFT_BUTTON || state != GLUT_DOWN) {
+    return;
+  }
+
+  int glX = (x * WINDOW_WIDTH) / currentWinW;
+  int glY = WINDOW_HEIGHT - ((y * WINDOW_HEIGHT) / currentWinH);
+
+  if (gameState == STATE_MENU) {
+    if (glX >= MENU_BTN_X && glX <= MENU_BTN_X + MENU_BTN_W) {
+      if (glY >= MENU_PLAY_Y && glY <= MENU_PLAY_Y + MENU_BTN_H) {
+        gameState = STATE_SETUP;
+      } else if (glY >= MENU_SCORES_Y && glY <= MENU_SCORES_Y + MENU_BTN_H) {
+        gameState = STATE_LEADERBOARD;
+      } else if (glY >= MENU_RULES_Y && glY <= MENU_RULES_Y + MENU_BTN_H) {
+        gameState = STATE_INSTRUCTIONS;
+      } else if (glY >= MENU_EXIT_Y && glY <= MENU_EXIT_Y + MENU_BTN_H) {
+        exit(0);
+      }
+    }
+  } else if (gameState == STATE_SETUP) {
+    if (glX >= SETUP_YELLOW_X && glX <= SETUP_YELLOW_X + SETUP_TAXI_W &&
+        glY >= SETUP_TAXI_Y && glY <= SETUP_TAXI_Y + SETUP_TAXI_H) {
+      taxiType = TAXI_YELLOW;
+    } else if (glX >= SETUP_RED_X && glX <= SETUP_RED_X + SETUP_TAXI_W &&
+               glY >= SETUP_TAXI_Y && glY <= SETUP_TAXI_Y + SETUP_TAXI_H) {
+      taxiType = TAXI_RED;
+    } else if (glX >= SETUP_START_X && glX <= SETUP_START_X + SETUP_START_W &&
+               glY >= SETUP_START_Y && glY <= SETUP_START_Y + SETUP_START_H) {
+      if (playerName.empty()) {
+        playerName = "Driver";
+      }
+      gameState = STATE_PLAYING;
+    } else if (glX >= BACK_BTN_X && glX <= BACK_BTN_X + BACK_BTN_W &&
+               glY >= BACK_BTN_Y && glY <= BACK_BTN_Y + BACK_BTN_H) {
+      gameState = STATE_MENU;
+    }
+  } else if (gameState == STATE_LEADERBOARD ||
+             gameState == STATE_INSTRUCTIONS) {
+    if (glX >= BACK_BTN_X && glX <= BACK_BTN_X + BACK_BTN_W &&
+        glY >= BACK_BTN_Y && glY <= BACK_BTN_Y + BACK_BTN_H) {
+      gameState = STATE_MENU;
+    }
+  } else if (gameState == STATE_WIN || gameState == STATE_LOSE) {
+    if (glX >= RESTART_BTN_X && glX <= RESTART_BTN_X + END_BTN_W &&
+        glY >= RESTART_BTN_Y && glY <= RESTART_BTN_Y + END_BTN_H) {
+      gameState = STATE_PLAYING;
+    } else if (glX >= MENU_BTN2_X && glX <= MENU_BTN2_X + END_BTN_W &&
+               glY >= MENU_BTN2_Y && glY <= MENU_BTN2_Y + END_BTN_H) {
+      gameState = STATE_MENU;
+    }
+  }
+  glutPostRedisplay();
+}
+
+/**
+ * FUNCTION: Timer
+ * Purpose: Advances animation tick every TIMER_MS milliseconds (blinking text
+ *          cursor on the Setup screen) and redraws the window.
+ * Parameters: unused - required GLUT timer callback parameter.
+ * Concepts: Periodic callback loop.
+ */
+void Timer(int unused) {
+  animTick++;
+  if (gameState == STATE_SETUP) {
+    glutPostRedisplay();
+  }
+  glutTimerFunc(TIMER_MS, Timer, 0);
 }
 
 /**
@@ -541,7 +1190,11 @@ int main(int argc, char *argv[]) {
 
   glutDisplayFunc(GameDisplay);
   glutReshapeFunc(ReshapeWindow);
+  glutSpecialFunc(NonPrintableKeys);
   glutKeyboardFunc(PrintableKeys);
+  glutPassiveMotionFunc(MouseMoved);
+  glutMouseFunc(MouseClicked);
+  glutTimerFunc(TIMER_MS, Timer, 0);
 
   glutMainLoop();
   return 0;
