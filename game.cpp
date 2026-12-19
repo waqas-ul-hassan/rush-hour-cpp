@@ -2,8 +2,8 @@
 //  game.cpp  -  Rush Hour Taxi Game (C++ / FreeGLUT)
 //  Department of Computing - Programming Fundamentals Project
 //
-//  Milestone 2: 20x20 city board structure, Y-flip coordinate
-//               mapping, window reshape scaling, and building rendering.
+//  Milestone 3: City obstacles (trees & crates), 2-cell spawn safe
+//               zone around (19, 0), and array-based BFS connectivity.
 //
 //  HOW TO BUILD AND RUN:
 //    make clean
@@ -16,6 +16,7 @@
 // ============================================================
 
 #include "util.h"   // Teacher-provided graphics, colors[], Num2Str, FreeGLUT
+#include <cmath>    // Standard library: abs() for Manhattan distance
 #include <cstdlib>  // Standard library: exit()
 #include <iostream> // Terminal output
 #include <string>   // String variables
@@ -86,6 +87,11 @@ float COL_BLUE_TINT[3] = {0.90f, 0.95f, 0.99f};
 // Board cell codes stored in board[20][20].
 const int CELL_EMPTY = 0;
 const int CELL_BUILDING = 1;
+const int CELL_TREE = 2;
+const int CELL_BOX = 3;
+
+// Keep roads within Manhattan distance 2 of start (19, 0) completely clear.
+const int SAFE_START_RADIUS = 2;
 
 // ============================================================
 //  GLOBAL STATE VARIABLES
@@ -175,10 +181,90 @@ void placeCityBlock(int startR, int startC, int height, int width) {
 }
 
 /**
+ * FUNCTION: verifyMapConnectivity
+ * Purpose: Checks via array-based Breadth-First Search (BFS) from (19, 0)
+ *          that every open road cell on the 20x20 grid is reachable.
+ * Returns: true if (19, 0) is open and every CELL_EMPTY cell is connected.
+ * Concepts: 2D bool array, parallel 1D queue arrays (qRow/qCol), while loop.
+ */
+bool verifyMapConnectivity() {
+  if (board[BOARD_ROWS - 1][0] != CELL_EMPTY) {
+    return false;
+  }
+
+  bool visited[BOARD_ROWS][BOARD_COLS];
+  for (int r = 0; r < BOARD_ROWS; r++) {
+    for (int c = 0; c < BOARD_COLS; c++) {
+      visited[r][c] = false;
+    }
+  }
+
+  int qRow[BOARD_ROWS * BOARD_COLS];
+  int qCol[BOARD_ROWS * BOARD_COLS];
+  int front = 0;
+  int back = 0;
+
+  qRow[back] = BOARD_ROWS - 1;
+  qCol[back] = 0;
+  back++;
+  visited[BOARD_ROWS - 1][0] = true;
+
+  int dr[4] = {-1, 1, 0, 0};
+  int dc[4] = {0, 0, -1, 1};
+
+  while (front < back) {
+    int curR = qRow[front];
+    int curC = qCol[front];
+    front++;
+
+    for (int d = 0; d < 4; d++) {
+      int nr = curR + dr[d];
+      int nc = curC + dc[d];
+      if (isInsideBoard(nr, nc) && !visited[nr][nc] &&
+          board[nr][nc] == CELL_EMPTY) {
+        visited[nr][nc] = true;
+        qRow[back] = nr;
+        qCol[back] = nc;
+        back++;
+      }
+    }
+  }
+
+  for (int r = 0; r < BOARD_ROWS; r++) {
+    for (int c = 0; c < BOARD_COLS; c++) {
+      if (board[r][c] == CELL_EMPTY && !visited[r][c]) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * FUNCTION: countObstacleCells
+ * Purpose: Counts static obstacle cells (buildings, trees, boxes) on board.
+ * Returns: Integer count of non-road static cells.
+ * Concepts: Nested loops and counter accumulator.
+ */
+int countObstacleCells() {
+  int total = 0;
+  for (int r = 0; r < BOARD_ROWS; r++) {
+    for (int c = 0; c < BOARD_COLS; c++) {
+      if (board[r][c] == CELL_BUILDING || board[r][c] == CELL_TREE ||
+          board[r][c] == CELL_BOX) {
+        total++;
+      }
+    }
+  }
+  return total;
+}
+
+/**
  * FUNCTION: initializeBoard
- * Purpose: Builds the structured 20x20 city grid with roads and varied
- *          building block shapes (2x2, 1x3, 3x1, L-shapes, 2x4, 1x2).
- * Concepts: 2D array initialization and helper function reuse.
+ * Purpose: Builds the structured 20x20 city grid (~33% buildings/trees/boxes)
+ *          while protecting the 2-cell spawn zone and guaranteeing full road
+ *          connectivity from (19, 0) via BFS.
+ * Concepts: 2D array population, helper reuse, connectivity validation.
  */
 void initializeBoard() {
   for (int r = 0; r < BOARD_ROWS; r++) {
@@ -215,6 +301,36 @@ void initializeBoard() {
   placeCityBlock(16, 7, 1, 3);
   placeCityBlock(17, 12, 1, 3);
   placeCityBlock(16, 16, 2, 3);
+
+  // Trees along avenues & small parks (12 cells), outside safe zone.
+  int treeRows[12] = {0, 0, 3, 3, 7, 7, 10, 10, 15, 15, 18, 18};
+  int treeCols[12] = {4, 15, 9, 10, 4, 14, 9, 10, 5, 14, 5, 15};
+  for (int i = 0; i < 12; i++) {
+    int tr = treeRows[i];
+    int tc = treeCols[i];
+    if (abs(tr - (BOARD_ROWS - 1)) + abs(tc - 0) > SAFE_START_RADIUS &&
+        board[tr][tc] == CELL_EMPTY) {
+      board[tr][tc] = CELL_TREE;
+      if (!verifyMapConnectivity()) {
+        board[tr][tc] = CELL_EMPTY;
+      }
+    }
+  }
+
+  // Roadblock crates placed safely outside the 2-cell spawn zone (10 cells).
+  int boxRows[10] = {2, 3, 6, 7, 9, 11, 13, 15, 17, 19};
+  int boxCols[10] = {5, 18, 4, 10, 19, 8, 15, 0, 10, 11};
+  for (int i = 0; i < 10; i++) {
+    int br = boxRows[i];
+    int bc = boxCols[i];
+    if (abs(br - (BOARD_ROWS - 1)) + abs(bc - 0) > SAFE_START_RADIUS &&
+        board[br][bc] == CELL_EMPTY) {
+      board[br][bc] = CELL_BOX;
+      if (!verifyMapConnectivity()) {
+        board[br][bc] = CELL_EMPTY;
+      }
+    }
+  }
 }
 
 // ============================================================
@@ -245,9 +361,39 @@ void drawBuildingCell(int px, int py) {
 }
 
 /**
+ * FUNCTION: drawTreeCell
+ * Purpose: Renders a minimalist park tree with ground shadow, dark-ink ring,
+ *          and emerald map canopy.
+ * Parameters: px, py - bottom-left pixel coordinates of the 36x36 cell.
+ * Concepts: Overlapping circles for modern flat map iconography.
+ */
+void drawTreeCell(int px, int py) {
+  DrawCircle((float)(px + 19), (float)(py + 16), 11.0f, COL_BORDER);
+  DrawRectangle(px + 16, py + 4, 4, 10, COL_INK);
+  DrawCircle((float)(px + 18), (float)(py + 20), 11.0f, COL_INK);
+  DrawCircle((float)(px + 18), (float)(py + 20), 9.5f, COL_GREEN);
+  DrawCircle((float)(px + 15), (float)(py + 23), 4.0f, COL_MINT);
+}
+
+/**
+ * FUNCTION: drawBoxCell
+ * Purpose: Renders a high-contrast blueprint hazard crate with amber fill,
+ *          bold dark-ink outline, and diagonal cross brace.
+ * Parameters: px, py - bottom-left pixel coordinates of the 36x36 cell.
+ * Concepts: Square + diagonal lines for roadblock barrier iconography.
+ */
+void drawBoxCell(int px, int py) {
+  DrawSquare(px + 6, py + 4, CELL_SIZE - 11, COL_BORDER);
+  DrawSquare(px + 5, py + 5, CELL_SIZE - 10, COL_GOLD);
+  drawBoxOutline(px + 5, py + 5, CELL_SIZE - 10, CELL_SIZE - 10, 2, COL_INK);
+  DrawLine(px + 7, py + 7, px + CELL_SIZE - 7, py + CELL_SIZE - 7, 2, COL_INK);
+  DrawLine(px + 7, py + CELL_SIZE - 7, px + CELL_SIZE - 7, py + 7, 2, COL_INK);
+}
+
+/**
  * FUNCTION: displayBoard
  * Purpose: Draws the 20x20 minimalist blueprint road grid, avenue center
- *          dashes, hairline grid lines, and city buildings.
+ *          dashes, hairline grid lines, buildings, trees, and crates.
  * Concepts: Nested loops and painter's order rendering.
  */
 void displayBoard() {
@@ -290,11 +436,17 @@ void displayBoard() {
              COL_BORDER);
   }
 
-  // Draw city buildings on top of the road layer.
+  // Draw city buildings, trees, and crates on top of the road layer.
   for (int r = 0; r < BOARD_ROWS; r++) {
     for (int c = 0; c < BOARD_COLS; c++) {
+      int px = colToPixelX(c);
+      int py = rowToPixelY(r);
       if (board[r][c] == CELL_BUILDING) {
-        drawBuildingCell(colToPixelX(c), rowToPixelY(r));
+        drawBuildingCell(px, py);
+      } else if (board[r][c] == CELL_TREE) {
+        drawTreeCell(px, py);
+      } else if (board[r][c] == CELL_BOX) {
+        drawBoxCell(px, py);
       }
     }
   }
