@@ -874,180 +874,109 @@ void updateTimer() {
 }
 
 // ============================================================
-//  9. DRAWING THE DARK NIGHT CITY & OBJECTS
+//  9. SIMPLE DRAWING FUNCTIONS (BEGINNER-FRIENDLY UI)
+//  Only graphics are simplified here. Game rules stay unchanged.
 // ============================================================
 
-// Draw a decorative night skyline along the bottom of menu screens.
+// Draw a few simple buildings behind the menu screens.
 void drawNightSkyline() {
-  int heights[13] = {110, 180, 95, 220, 140, 165, 85, 200, 130, 190, 105, 160, 120};
-  for (int i = 0; i < 13; i++) {
-    int x = i * 80;
-    DrawRectangle(x, 0, 76, heights[i], COL_PANEL);
-    // Warm lit skyscraper windows.
-    for (int wy = 24; wy < heights[i] - 18; wy += 24) {
-      if ((i + wy) % 3 != 0) {
-        DrawSquare(x + 14, wy, 10, COL_GOLD);
-      }
-      if ((i + wy) % 2 == 0) {
-        DrawSquare(x + 36, wy, 10, COL_CYAN);
-      }
-      DrawSquare(x + 56, wy, 10, COL_GRID);
-    }
+  DrawRectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT, COL_BG);
+  for (int i = 0; i < 10; i++) {
+    int x = i * 105;
+    int height = 80 + (i % 4) * 25;
+    DrawRectangle(x, 0, 95, height, COL_PANEL);
   }
 }
 
-// Draw a night city skyscraper cell with glowing windows.
+// Draw one simple building cell.
 void drawBuilding(int px, int py) {
-  DrawSquare(px + 4, py + 1, CELL_SIZE - 5, COL_SHADOW);
-  DrawSquare(px + 2, py + 2, CELL_SIZE - 4, COL_BLDG);
-  drawOutline(px + 2, py + 2, CELL_SIZE - 4, CELL_SIZE - 4, 1, COL_GRID);
-
-  // Alternate warm gold & cool dim windows so the city sparkles at night.
-  bool litA = ((px / CELL_SIZE + py / CELL_SIZE) % 2 == 0);
-  DrawSquare(px + 7, py + 20, 8, litA ? COL_GOLD : COL_GRID);
-  DrawSquare(px + 21, py + 20, 8, litA ? COL_GRID : COL_CYAN);
-  DrawSquare(px + 7, py + 7, 8, litA ? COL_CYAN : COL_GOLD);
-  DrawSquare(px + 21, py + 7, 8, COL_GRID);
+  DrawSquare(px + 3, py + 3, CELL_SIZE - 6, COL_BLDG);
+  drawOutline(px + 3, py + 3, CELL_SIZE - 6, CELL_SIZE - 6, 1, COL_GRID);
 }
 
-// Draw an emerald park tree with shadow and highlight.
+// Draw one simple tree: green top and brown trunk.
 void drawTree(int px, int py) {
-  DrawCircle((float)(px + 19), (float)(py + 15), 11.0f, COL_SHADOW);
-  DrawRectangle(px + 16, py + 4, 4, 10, colors[SADDLE_BROWN]);
-  DrawCircle((float)(px + 18), (float)(py + 20), 11.0f, COL_DARK_GREEN);
-  DrawCircle((float)(px + 18), (float)(py + 20), 8.5f, COL_GREEN);
-  DrawCircle((float)(px + 15), (float)(py + 23), 3.0f, colors[LIGHT_GREEN]);
+  DrawRectangle(px + 15, py + 4, 6, 10, COL_ORANGE);
+  DrawCircle((float)(px + 18), (float)(py + 21), 11.0f, COL_GREEN);
 }
 
-// Draw an amber hazard crate obstacle.
+// Draw one simple orange roadblock.
 void drawBox(int px, int py) {
-  DrawSquare(px + 6, py + 3, CELL_SIZE - 11, COL_SHADOW);
-  DrawSquare(px + 5, py + 5, CELL_SIZE - 10, COL_ORANGE);
-  drawOutline(px + 5, py + 5, CELL_SIZE - 10, CELL_SIZE - 10, 2, COL_BG);
-  DrawLine(px + 8, py + 8, px + CELL_SIZE - 8, py + CELL_SIZE - 8, 2, COL_BG);
-  DrawLine(px + 8, py + CELL_SIZE - 8, px + CELL_SIZE - 8, py + 8, 2, COL_BG);
+  DrawSquare(px + 4, py + 4, CELL_SIZE - 8, COL_ORANGE);
+  drawOutline(px + 4, py + 4, CELL_SIZE - 8, CELL_SIZE - 8, 2, COL_BG);
 }
 
-// Draw a waiting passenger with a pulsing cyan beacon ring.
+// Draw a simple human passenger.
 void drawPassenger(int px, int py) {
-  int cx = px + CELL_SIZE / 2;
-  int cy = py + CELL_SIZE / 2;
-  float glowRadius = 12.5f + (float)((animTick / 4) % 4);
 
-  DrawCircle((float)cx, (float)cy, glowRadius, COL_CYAN);
-  DrawCircle((float)cx, (float)cy, 11.0f, COL_WHITE);
+    // 1. Head
+    DrawCircle(
+        (float)(px + 18),
+        (float)(py + 27),
+        3.5f,
+        COL_GOLD
+    );
 
-  // Simple person icon inside the badge.
-  DrawCircle((float)cx, (float)(py + 24), 3.5f, COL_BG);
-  DrawRectangle(cx - 3, py + 12, 6, 9, COL_CYAN);
-  DrawLine(cx - 7, py + 18, cx + 7, py + 18, 2, COL_BG);
-  DrawLine(cx - 2, py + 12, cx - 5, py + 6, 2, COL_BG);
-  DrawLine(cx + 2, py + 12, cx + 5, py + 6, 2, COL_BG);
+    // 2. Body
+    DrawRectangle(
+        px + 15, py + 15,
+        6, 10,
+        COL_WHITE
+    );
+
+    // 3. Arms
+    DrawLine(px + 15, py + 22,
+             px + 10, py + 18, 2, COL_WHITE);
+
+    DrawLine(px + 21, py + 22,
+             px + 26, py + 18, 2, COL_WHITE);
+
+    // 4. Legs
+    DrawLine(px + 17, py + 15,
+             px + 13, py + 8, 2, COL_WHITE);
+
+    DrawLine(px + 19, py + 15,
+             px + 23, py + 8, 2, COL_WHITE);
 }
 
-// Draw the pulsing emerald Green Flag destination square.
+// Draw the green destination as a simple green square with a D label.
 void drawDropoffFlag(int px, int py) {
-  int pulse = (animTick / 4) % 2;
-  DrawSquare(px + 2, py + 2, CELL_SIZE - 4, COL_DARK_GREEN);
-  drawOutline(px + 1, py + 1, CELL_SIZE - 2, CELL_SIZE - 2,
-              (pulse == 0) ? 3 : 2, (pulse == 0) ? COL_GREEN : COL_WHITE);
-
-  DrawLine(px + 11, py + 6, px + 11, py + 30, 2, COL_WHITE);
-  DrawTriangle(px + 12, py + 30, px + 29, py + 23, px + 12, py + 16, COL_GREEN);
-  DrawCircle((float)(px + 11), (float)(py + 7), 2.5f, COL_GREEN);
+  DrawSquare(px + 3, py + 3, CELL_SIZE - 6, COL_GREEN);
+  drawOutline(px + 3, py + 3, CELL_SIZE - 6, CELL_SIZE - 6, 1, COL_WHITE);
+  drawSmallText(px + 13, py + 13, "D", COL_BG);
 }
 
-// Helper to draw any car (player taxi or AI traffic) facing a direction.
+// Draw a car with a few simple shapes. Direction is shown by a white mark.
 void drawVehicleShape(int x, int y, int dir, float bodyColor[], bool isPlayer) {
-  // Ground shadow.
-  DrawSquare(x + 6, y + 2, CELL_SIZE - 8, COL_SHADOW);
+  DrawRectangle(x + 5, y + 4, CELL_SIZE - 10, CELL_SIZE - 8, bodyColor);
+  drawOutline(x + 5, y + 4, CELL_SIZE - 10, CELL_SIZE - 8, 1, COL_BG);
+  DrawRectangle(x + 10, y + 12, CELL_SIZE - 20, CELL_SIZE - 18, COL_PANEL);
 
-  // 4 tires aligned to driving direction.
-  if (dir == DIR_UP || dir == DIR_DOWN) {
-    DrawRectangle(x + 2, y + 5, 4, 9, COL_BG);
-    DrawRectangle(x + CELL_SIZE - 6, y + 5, 4, 9, COL_BG);
-    DrawRectangle(x + 2, y + CELL_SIZE - 14, 4, 9, COL_BG);
-    DrawRectangle(x + CELL_SIZE - 6, y + CELL_SIZE - 14, 4, 9, COL_BG);
-  } else {
-    DrawRectangle(x + 5, y + 2, 9, 4, COL_BG);
-    DrawRectangle(x + CELL_SIZE - 14, y + 2, 9, 4, COL_BG);
-    DrawRectangle(x + 5, y + CELL_SIZE - 6, 9, 4, COL_BG);
-    DrawRectangle(x + CELL_SIZE - 14, y + CELL_SIZE - 6, 9, 4, COL_BG);
-  }
-
-  // Main car body & sleek dark roof.
-  DrawSquare(x + 4, y + 4, CELL_SIZE - 8, bodyColor);
-  drawOutline(x + 4, y + 4, CELL_SIZE - 8, CELL_SIZE - 8, 1, COL_BG);
-  DrawSquare(x + 10, y + 10, CELL_SIZE - 20, COL_PANEL);
-
-  // Windshield & glowing headlights oriented by direction.
   if (dir == DIR_UP) {
-    DrawRectangle(x + 10, y + CELL_SIZE - 10, CELL_SIZE - 20, 3, COL_CYAN);
-    DrawCircle((float)(x + 11), (float)(y + CELL_SIZE - 5), 2.8f, COL_WHITE);
-    DrawCircle((float)(x + CELL_SIZE - 11), (float)(y + CELL_SIZE - 5), 2.8f, COL_WHITE);
-    if (isPlayer) {
-      DrawSquare(x + 9, y + 4, 4, COL_RED);
-      DrawSquare(x + CELL_SIZE - 13, y + 4, 4, COL_RED);
-    }
+    DrawRectangle(x + 14, y + 27, 8, 3, COL_WHITE);
   } else if (dir == DIR_DOWN) {
-    DrawRectangle(x + 10, y + 7, CELL_SIZE - 20, 3, COL_CYAN);
-    DrawCircle((float)(x + 11), (float)(y + 5), 2.8f, COL_WHITE);
-    DrawCircle((float)(x + CELL_SIZE - 11), (float)(y + 5), 2.8f, COL_WHITE);
-    if (isPlayer) {
-      DrawSquare(x + 9, y + CELL_SIZE - 8, 4, COL_RED);
-      DrawSquare(x + CELL_SIZE - 13, y + CELL_SIZE - 8, 4, COL_RED);
-    }
+    DrawRectangle(x + 14, y + 6, 8, 3, COL_WHITE);
   } else if (dir == DIR_LEFT) {
-    DrawRectangle(x + 7, y + 10, 3, CELL_SIZE - 20, COL_CYAN);
-    DrawCircle((float)(x + 5), (float)(y + 11), 2.8f, COL_WHITE);
-    DrawCircle((float)(x + 5), (float)(y + CELL_SIZE - 11), 2.8f, COL_WHITE);
-    if (isPlayer) {
-      DrawSquare(x + CELL_SIZE - 8, y + 9, 4, COL_RED);
-      DrawSquare(x + CELL_SIZE - 8, y + CELL_SIZE - 13, 4, COL_RED);
-    }
+    DrawRectangle(x + 6, y + 14, 3, 8, COL_WHITE);
   } else {
-    DrawRectangle(x + CELL_SIZE - 10, y + 10, 3, CELL_SIZE - 20, COL_CYAN);
-    DrawCircle((float)(x + CELL_SIZE - 5), (float)(y + 11), 2.8f, COL_WHITE);
-    DrawCircle((float)(x + CELL_SIZE - 5), (float)(y + CELL_SIZE - 11), 2.8f, COL_WHITE);
-    if (isPlayer) {
-      DrawSquare(x + 4, y + 9, 4, COL_RED);
-      DrawSquare(x + 4, y + CELL_SIZE - 13, 4, COL_RED);
-    }
+    DrawRectangle(x + 27, y + 14, 3, 8, COL_WHITE);
   }
 
-  // Player taxi roof beacon: emerald green when passenger is inside!
   if (isPlayer) {
-    DrawCircle((float)(x + CELL_SIZE / 2), (float)(y + CELL_SIZE / 2), 4.2f,
+    DrawCircle((float)(x + CELL_SIZE / 2),
+               (float)(y + CELL_SIZE / 2), 3.5f,
                hasPassenger ? COL_GREEN : COL_WHITE);
   }
 }
 
-// Draw the entire 20x20 night city map.
+// Draw the 20x20 board using one road color and simple grid lines.
 void drawBoard() {
   int boardW = BOARD_COLS * CELL_SIZE;
   int boardH = BOARD_ROWS * CELL_SIZE;
 
   DrawRectangle(BOARD_START_X, BOARD_START_Y, boardW, boardH, COL_ROAD_A);
 
-  // Subtle alternating asphalt tiles & dashed avenue stripes.
-  for (int r = 0; r < BOARD_ROWS; r++) {
-    for (int c = 0; c < BOARD_COLS; c++) {
-      int px = colToPixelX(c);
-      int py = rowToPixelY(r);
-      if ((r + c) % 2 == 0) {
-        DrawSquare(px + 1, py + 1, CELL_SIZE - 2, COL_ROAD_B);
-      }
-      if (board[r][c] == CELL_EMPTY) {
-        if (r == 0 || r == 3 || r == 7 || r == 10 || r == 14 || r == 18) {
-          DrawRectangle(px + 10, py + CELL_SIZE / 2 - 1, 16, 2, COL_LANE);
-        } else if (c == 0 || c == 5 || c == 10 || c == 15 || c == 19) {
-          DrawRectangle(px + CELL_SIZE / 2 - 1, py + 10, 2, 16, COL_LANE);
-        }
-      }
-    }
-  }
-
-  // Subtle road grid lines.
+  // Draw simple horizontal and vertical grid lines.
   for (int r = 0; r <= BOARD_ROWS; r++) {
     int y = BOARD_START_Y + r * CELL_SIZE;
     DrawLine(BOARD_START_X, y, BOARD_START_X + boardW, y, 1, COL_GRID);
@@ -1057,11 +986,12 @@ void drawBoard() {
     DrawLine(x, BOARD_START_Y, x, BOARD_START_Y + boardH, 1, COL_GRID);
   }
 
-  // Draw buildings, trees, crates, passengers, and Green Flag.
+  // Draw each object according to the value stored in the board array.
   for (int r = 0; r < BOARD_ROWS; r++) {
     for (int c = 0; c < BOARD_COLS; c++) {
       int px = colToPixelX(c);
       int py = rowToPixelY(r);
+
       if (board[r][c] == CELL_BUILDING) {
         drawBuilding(px, py);
       } else if (board[r][c] == CELL_TREE) {
@@ -1076,352 +1006,175 @@ void drawBoard() {
     }
   }
 
-  // Outer frame (flashes green on reward or red on crash!).
+  // Simple border around the board.
   if (flashTicks > 0) {
-    drawOutline(BOARD_START_X - 3, BOARD_START_Y - 3, boardW + 6, boardH + 6, 4,
+    drawOutline(BOARD_START_X - 2, BOARD_START_Y - 2,
+                boardW + 4, boardH + 4, 3,
                 (flashKind == 1) ? COL_GREEN : COL_RED);
   } else {
-    drawOutline(BOARD_START_X - 2, BOARD_START_Y - 2, boardW + 4, boardH + 4, 2,
-                COL_CYAN);
+    drawOutline(BOARD_START_X - 2, BOARD_START_Y - 2,
+                boardW + 4, boardH + 4, 2, COL_GRID);
   }
 }
 
-// ============================================================
-//  10. SCREENS: HUD, MENU, LEADERBOARD, RULES, WIN / LOSE
-// ============================================================
-
-// Draw top bar, right-side HUD panel, popup text, and Pause box.
+// Simple information panel shown during gameplay.
 void drawHUD() {
-  // Top title bar above the map.
+  // Header above the board.
   DrawRectangle(30, 765, 720, 55, COL_PANEL);
-  drawOutline(30, 765, 720, 55, 2, COL_CYAN);
-  DrawRectangle(30, 814, 720, 6, COL_GOLD);
-
-  DrawString(48, 783, "RUSH HOUR TAXI", COL_GOLD);
+  DrawString(45, 785, "RUSH HOUR TAXI", COL_GOLD);
   drawMediumText(330, 785, "TIME: " + formatTime(timeRemaining),
                  (timeRemaining <= 30) ? COL_RED : COL_GREEN);
-  drawMediumText(520, 785,
-                 "SCORE: " + Num2Str(score) + " / " + Num2Str(WIN_SCORE),
-                 (score >= WIN_SCORE) ? COL_GREEN : COL_WHITE);
+  drawMediumText(520, 785, "SCORE: " + Num2Str(score), COL_WHITE);
 
-  // Right-side Dispatch HUD card.
+  // Right-side information panel.
   DrawRectangle(HUD_X, HUD_Y, HUD_W, HUD_H, COL_PANEL);
-  drawOutline(HUD_X, HUD_Y, HUD_W, HUD_H, 2, COL_CYAN);
-  DrawRectangle(HUD_X, HUD_Y + HUD_H - 6, HUD_W, 6, COL_GOLD);
+  drawOutline(HUD_X, HUD_Y, HUD_W, HUD_H, 1, COL_GRID);
+  drawMediumText(HUD_X + 18, 780, "GAME INFO", COL_GOLD);
 
-  int lx = HUD_X + 14;
-  drawMediumText(lx + 32, 786, "DISPATCH HUD", COL_GOLD);
-
-  // Driver & taxi info box.
-  DrawRectangle(lx - 2, 726, 196, 46, COL_CARD);
-  drawOutline(lx - 2, 726, 196, 46, 1, COL_GRID);
-  drawSmallText(lx + 8, 754, "Driver: " + playerName, COL_WHITE);
-  drawSmallText(lx + 8, 735,
-                (taxiType == TAXI_RED) ? "Taxi: Red (Armored)"
-                                       : "Taxi: Yellow (Classic)",
+  drawSmallText(HUD_X + 14, 735, "Driver: " + playerName, COL_WHITE);
+  drawSmallText(HUD_X + 14, 705,
+                (taxiType == TAXI_RED) ? "Taxi: RED" : "Taxi: YELLOW",
                 (taxiType == TAXI_RED) ? COL_RED : COL_GOLD);
+  drawSmallText(HUD_X + 14, 665, "Score: " + Num2Str(score) + " / " +
+                                      Num2Str(WIN_SCORE), COL_WHITE);
+  drawSmallText(HUD_X + 14, 635, "Time: " + formatTime(timeRemaining), COL_GREEN);
+  drawSmallText(HUD_X + 14, 595,
+                "Delivered: " + Num2Str(deliveredCount), COL_WHITE);
+  drawSmallText(HUD_X + 14, 565,
+                "Moves: " + Num2Str(moveCount), COL_WHITE);
+  drawSmallText(HUD_X + 14, 525,
+                hasPassenger ? "Passenger: YES" : "Passenger: NO",
+                hasPassenger ? COL_GREEN : COL_CYAN);
+  drawSmallText(HUD_X + 14, 485, "Status:", COL_GOLD);
+  drawSmallText(HUD_X + 14, 465, statusText, COL_WHITE);
 
-  // Score progress bar toward WIN_SCORE (100).
-  drawMediumText(lx, 696, "SCORE: " + Num2Str(score) + " / " + Num2Str(WIN_SCORE),
-                 COL_WHITE);
-  DrawRectangle(lx, 672, 192, 15, COL_CARD);
-  int shownScore = score;
-  if (shownScore < 0) shownScore = 0;
-  if (shownScore > WIN_SCORE) shownScore = WIN_SCORE;
-  int scoreBar = (shownScore * 192) / WIN_SCORE;
-  if (scoreBar > 0) {
-    DrawRectangle(lx, 672, scoreBar, 15,
-                  (score >= WIN_SCORE) ? COL_GREEN : COL_GOLD);
-  }
-  drawOutline(lx, 672, 192, 15, 1, COL_GRID);
+  drawSmallText(HUD_X + 14, 405, "CONTROLS", COL_GOLD);
+  drawSmallText(HUD_X + 14, 375, "WASD / Arrows: Move", COL_WHITE);
+  drawSmallText(HUD_X + 14, 345, "SPACE: Pick / Drop", COL_WHITE);
+  drawSmallText(HUD_X + 14, 315, "P: Pause / Resume", COL_WHITE);
+  drawSmallText(HUD_X + 14, 285, "R: Restart", COL_WHITE);
+  drawSmallText(HUD_X + 14, 255, "M: Main Menu", COL_WHITE);
+  drawSmallText(HUD_X + 14, 205, "GOAL", COL_GOLD);
+  drawSmallText(HUD_X + 14, 175, "Reach 100 points", COL_GREEN);
+  drawSmallText(HUD_X + 14, 145, "before the timer ends", COL_WHITE);
 
-  // Time left progress bar.
-  drawMediumText(lx, 638, "TIME: " + formatTime(timeRemaining),
-                 (timeRemaining <= 30) ? COL_RED : COL_GREEN);
-  DrawRectangle(lx, 614, 192, 15, COL_CARD);
-  int timeBar = (timeRemaining * 192) / GAME_TIME_LIMIT;
-  if (timeBar > 0) {
-    DrawRectangle(lx, 614, timeBar, 15,
-                  (timeRemaining <= 30) ? COL_RED
-                  : (timeRemaining <= 60) ? COL_GOLD
-                                          : COL_GREEN);
-  }
-  drawOutline(lx, 614, 192, 15, 1, COL_GRID);
-
-  // Live counters.
-  drawSmallText(lx, 582,
-                "Delivered: " + Num2Str(deliveredCount) +
-                    "   Cars: " + Num2Str(countAiCars()),
-                COL_WHITE);
-  drawSmallText(lx, 560,
-                "Waiting: " + Num2Str(countPassengers()) +
-                    "   Moves: " + Num2Str(moveCount),
-                COL_MUTED);
-
-  // Current trip hint card.
-  DrawRectangle(lx - 2, 500, 196, 46, COL_CARD);
-  drawOutline(lx - 2, 500, 196, 46, 2, hasPassenger ? COL_GREEN : COL_CYAN);
-  if (hasPassenger) {
-    drawSmallText(lx + 8, 528, "Passenger onboard!", COL_GREEN);
-    drawSmallText(lx + 8, 509, "Go to GREEN flag [SPACE]", COL_WHITE);
-  } else {
-    drawSmallText(lx + 8, 528, "Find a passenger!", COL_CYAN);
-    drawSmallText(lx + 8, 509, "Press SPACE nearby", COL_WHITE);
-  }
-
-  drawSmallText(lx, 472, "Status: " + statusText, COL_GOLD);
-  DrawLine(lx, 456, lx + 192, 456, 1, COL_GRID);
-
-  // Controls guide (aligned in two clean columns).
-  drawSmallText(lx, 434, "CONTROLS", COL_CYAN);
-  drawSmallText(lx, 408, "WASD / Arrows", COL_WHITE);
-  drawSmallText(lx + 96, 408, ": Drive", COL_MUTED);
-  drawSmallText(lx, 384, "SPACE", COL_WHITE);
-  drawSmallText(lx + 96, 384, ": Pickup / Drop", COL_MUTED);
-  drawSmallText(lx, 360, "P", COL_WHITE);
-  drawSmallText(lx + 96, 360, ": Pause", COL_MUTED);
-  drawSmallText(lx, 336, "R", COL_WHITE);
-  drawSmallText(lx + 96, 336, ": Restart", COL_MUTED);
-  drawSmallText(lx, 312, "M / ESC", COL_WHITE);
-  drawSmallText(lx + 96, 312, ": Home Menu", COL_MUTED);
-
-  DrawLine(lx, 294, lx + 192, 294, 1, COL_GRID);
-
-  // Scoring rules (aligned in two clean columns).
-  drawSmallText(lx, 270, "SCORING", COL_CYAN);
-  drawSmallText(lx, 244, "Drop-off", COL_GREEN);
-  drawSmallText(lx + 62, 244, ": +" + Num2Str(DROP_REWARD) + " pts", COL_GREEN);
-  drawSmallText(lx, 220, "Overtake", COL_CYAN);
-  drawSmallText(lx + 62, 220, ": +" + Num2Str(OVERTAKE_BONUS) + " pt", COL_CYAN);
-  drawSmallText(lx, 196, "Obstacle", COL_RED);
-  drawSmallText(lx + 62, 196,
-                ": -" + Num2Str(YELLOW_OBS_PENALTY) + " (-" +
-                    Num2Str(RED_OBS_PENALTY) + " Red)",
-                COL_RED);
-  drawSmallText(lx, 172, "AI Car", COL_RED);
-  drawSmallText(lx + 62, 172,
-                ": -" + Num2Str(YELLOW_CAR_PENALTY) + " (-" +
-                    Num2Str(RED_CAR_PENALTY) + " Red)",
-                COL_RED);
-  drawSmallText(lx, 148, "Person", COL_RED);
-  drawSmallText(lx + 62, 148, ": -" + Num2Str(PERSON_PENALTY) + " pts", COL_RED);
-
-  // Pause overlay box.
+  // Simple pause message over the board.
   if (gameState == STATE_PAUSED) {
-    DrawRectangle(215, 290, 350, 210, COL_SHADOW);
-    DrawRectangle(210, 295, 350, 210, COL_PANEL);
-    drawOutline(210, 295, 350, 210, 3, COL_GOLD);
-    DrawString(328, 452, "PAUSED", COL_GOLD);
-    drawMediumText(275, 405, "P  -  Resume Game", COL_WHITE);
-    drawMediumText(275, 365, "R  -  Restart Shift", COL_WHITE);
-    drawMediumText(275, 325, "M  -  Home Menu", COL_WHITE);
+    DrawRectangle(230, 300, 330, 180, COL_PANEL);
+    drawOutline(230, 300, 330, 180, 2, COL_GOLD);
+    DrawString(350, 430, "PAUSED", COL_GOLD);
+    drawMediumText(275, 385, "P - Resume", COL_WHITE);
+    drawMediumText(275, 350, "R - Restart", COL_WHITE);
+    drawMediumText(275, 315, "M - Main Menu", COL_WHITE);
   }
 }
 
-// Draw the main Home Menu (Driver Name + Taxi choice + Buttons).
+// Simple main menu. Button positions match MouseClicked().
 void drawMenu() {
   drawNightSkyline();
 
-  DrawRectangle(136, 89, 760, 655, COL_SHADOW);
   DrawRectangle(130, 95, 760, 655, COL_PANEL);
-  drawOutline(130, 95, 760, 655, 2, COL_CYAN);
-  DrawRectangle(130, 742, 760, 8, COL_GOLD);
+  drawOutline(130, 95, 760, 655, 2, COL_GRID);
+  DrawString(390, 690, "RUSH HOUR TAXI", COL_GOLD);
+  drawMediumText(300, 650, "Pick up passengers and reach 100 points", COL_WHITE);
 
-  DrawString(410, 692, "RUSH HOUR TAXI", COL_GOLD);
-  drawMediumText(340, 652,
-                 "Dark Night City  |  Goal: " + Num2Str(WIN_SCORE) +
-                     " pts in " + formatTime(GAME_TIME_LIMIT),
-                 COL_MUTED);
-  DrawLine(180, 632, 840, 632, 1, COL_GRID);
-
-  // Step 1: Driver Name input box.
-  drawMediumText(180, 594, "1. Driver Name (type anytime):", COL_WHITE);
+  drawMediumText(180, 594, "PLAYER NAME (type on keyboard):", COL_WHITE);
   DrawRectangle(180, 530, 660, 50, COL_CARD);
-  drawOutline(180, 530, 660, 50, 2, COL_CYAN);
-  DrawRectangle(180, 530, 6, 50, COL_GOLD);
-  string cursor = ((animTick / 8) % 2 == 0) ? "|" : "";
-  DrawString(202, 547, playerName + cursor, COL_WHITE);
+  drawOutline(180, 530, 660, 50, 1, COL_GRID);
+  DrawString(200, 548, playerName, COL_WHITE);
 
-  // Step 2: Taxi selection cards.
-  drawMediumText(180, 484, "2. Choose Taxi (Left / Right / Click):", COL_WHITE);
+  drawMediumText(180, 475, "CHOOSE YOUR TAXI", COL_WHITE);
+  DrawRectangle(YELLOW_BTN_X, TAXI_BTN_Y, TAXI_BTN_W, TAXI_BTN_H,
+                (taxiType == TAXI_YELLOW) ? COL_GOLD : COL_CARD);
+  DrawString(YELLOW_BTN_X + 85, TAXI_BTN_Y + 70, "YELLOW TAXI",
+             (taxiType == TAXI_YELLOW) ? COL_BG : COL_GOLD);
+  drawSmallText(YELLOW_BTN_X + 85, TAXI_BTN_Y + 40, "Classic taxi", COL_WHITE);
 
-  // Yellow Taxi card.
-  bool yelSel = (taxiType == TAXI_YELLOW);
-  DrawRectangle(YELLOW_BTN_X, TAXI_BTN_Y, TAXI_BTN_W, TAXI_BTN_H, COL_CARD);
-  drawOutline(YELLOW_BTN_X, TAXI_BTN_Y, TAXI_BTN_W, TAXI_BTN_H,
-              yelSel ? 3 : 1, yelSel ? COL_GOLD : COL_GRID);
-  if (yelSel) {
-    DrawRectangle(YELLOW_BTN_X, TAXI_BTN_Y, 6, TAXI_BTN_H, COL_GOLD);
-    drawSmallText(YELLOW_BTN_X + 230, TAXI_BTN_Y + 98, "SELECTED", COL_GOLD);
-  }
-  drawMediumText(YELLOW_BTN_X + 18, TAXI_BTN_Y + 86, "YELLOW TAXI", COL_GOLD);
-  drawSmallText(YELLOW_BTN_X + 18, TAXI_BTN_Y + 56, "Classic city cab", COL_WHITE);
-  drawSmallText(YELLOW_BTN_X + 18, TAXI_BTN_Y + 34,
-                "Obstacle: -" + Num2Str(YELLOW_OBS_PENALTY) +
-                    "  |  AI Car: -" + Num2Str(YELLOW_CAR_PENALTY),
-                COL_RED);
+  DrawRectangle(RED_BTN_X, TAXI_BTN_Y, TAXI_BTN_W, TAXI_BTN_H,
+                (taxiType == TAXI_RED) ? COL_RED : COL_CARD);
+  DrawString(RED_BTN_X + 100, TAXI_BTN_Y + 70, "RED TAXI",
+             (taxiType == TAXI_RED) ? COL_BG : COL_RED);
+  drawSmallText(RED_BTN_X + 85, TAXI_BTN_Y + 40, "Lower crash penalty", COL_WHITE);
 
-  // Red Taxi card.
-  bool redSel = (taxiType == TAXI_RED);
-  DrawRectangle(RED_BTN_X, TAXI_BTN_Y, TAXI_BTN_W, TAXI_BTN_H, COL_CARD);
-  drawOutline(RED_BTN_X, TAXI_BTN_Y, TAXI_BTN_W, TAXI_BTN_H,
-              redSel ? 3 : 1, redSel ? COL_RED : COL_GRID);
-  if (redSel) {
-    DrawRectangle(RED_BTN_X, TAXI_BTN_Y, 6, TAXI_BTN_H, COL_RED);
-    drawSmallText(RED_BTN_X + 230, TAXI_BTN_Y + 98, "SELECTED", COL_RED);
-  }
-  drawMediumText(RED_BTN_X + 18, TAXI_BTN_Y + 86, "RED TAXI", COL_RED);
-  drawSmallText(RED_BTN_X + 18, TAXI_BTN_Y + 56, "Armored (half obstacle hit)", COL_GREEN);
-  drawSmallText(RED_BTN_X + 18, TAXI_BTN_Y + 34,
-                "Obstacle: -" + Num2Str(RED_OBS_PENALTY) +
-                    "  |  AI Car: -" + Num2Str(RED_CAR_PENALTY),
-                COL_WHITE);
-
-  // Big Start Shift button.
   DrawRectangle(START_BTN_X, START_BTN_Y, START_BTN_W, START_BTN_H, COL_GREEN);
-  drawOutline(START_BTN_X, START_BTN_Y, START_BTN_W, START_BTN_H, 2, COL_WHITE);
-  DrawString(392, START_BTN_Y + 20, "START SHIFT  (ENTER)", COL_BG);
+  DrawString(START_BTN_X + 235, START_BTN_Y + 20, "START GAME (ENTER)", COL_BG);
 
-  // Bottom 3 secondary buttons.
   DrawRectangle(SCORES_BTN_X, SUB_BTN_Y, SUB_BTN_W, SUB_BTN_H, COL_CARD);
-  drawOutline(SCORES_BTN_X, SUB_BTN_Y, SUB_BTN_W, SUB_BTN_H, 1, COL_CYAN);
-  drawMediumText(SCORES_BTN_X + 32, SUB_BTN_Y + 18, "Leaderboard (F1)", COL_WHITE);
-
+  drawMediumText(SCORES_BTN_X + 22, SUB_BTN_Y + 18, "Scores (F1)", COL_WHITE);
   DrawRectangle(RULES_BTN_X, SUB_BTN_Y, SUB_BTN_W, SUB_BTN_H, COL_CARD);
-  drawOutline(RULES_BTN_X, SUB_BTN_Y, SUB_BTN_W, SUB_BTN_H, 1, COL_CYAN);
-  drawMediumText(RULES_BTN_X + 60, SUB_BTN_Y + 18, "Rules (F2)", COL_WHITE);
-
+  drawMediumText(RULES_BTN_X + 48, SUB_BTN_Y + 18, "Rules (F2)", COL_WHITE);
   DrawRectangle(EXIT_BTN_X, SUB_BTN_Y, SUB_BTN_W, SUB_BTN_H, COL_CARD);
-  drawOutline(EXIT_BTN_X, SUB_BTN_Y, SUB_BTN_W, SUB_BTN_H, 1, COL_RED);
-  drawMediumText(EXIT_BTN_X + 60, SUB_BTN_Y + 18, "Exit (ESC)", COL_RED);
+  drawMediumText(EXIT_BTN_X + 55, SUB_BTN_Y + 18, "Exit (ESC)", COL_WHITE);
 }
 
-// Draw the Top 5 Leaderboard screen.
+// Simple leaderboard list.
 void drawLeaderboard() {
   drawNightSkyline();
   DrawRectangle(160, 130, 700, 585, COL_PANEL);
-  drawOutline(160, 130, 700, 585, 2, COL_CYAN);
-  DrawRectangle(160, 707, 700, 8, COL_GOLD);
-
-  DrawString(422, 755, "LEADERBOARD", COL_GOLD);
-  drawMediumText(250, 655, "Top 5 Drivers (Saved in " + HIGHSCORE_FILE + ")",
-                 COL_MUTED);
-  DrawLine(210, 635, 810, 635, 1, COL_GRID);
+  drawOutline(160, 130, 700, 585, 1, COL_GRID);
+  DrawString(390, 680, "LEADERBOARD", COL_GOLD);
 
   if (hsCount == 0) {
-    drawMediumText(340, 420, "No scores yet. Play a game first!", COL_MUTED);
+    drawMediumText(300, 420, "No saved scores yet.", COL_WHITE);
   } else {
-    drawMediumText(240, 595, "RANK", COL_CYAN);
-    drawMediumText(350, 595, "DRIVER", COL_CYAN);
-    drawMediumText(690, 595, "SCORE", COL_CYAN);
-
+    drawMediumText(240, 610, "RANK", COL_GOLD);
+    drawMediumText(390, 610, "PLAYER", COL_GOLD);
+    drawMediumText(680, 610, "SCORE", COL_GOLD);
     for (int i = 0; i < hsCount; i++) {
-      int rowY = 535 - i * 62;
-      DrawRectangle(215, rowY - 14, 590, 44, COL_CARD);
-      drawOutline(215, rowY - 14, 590, 44, 1, (i == 0) ? COL_GOLD : COL_GRID);
-      drawMediumText(250, rowY, "#" + Num2Str(i + 1),
-                     (i == 0) ? COL_GOLD : COL_WHITE);
-      drawMediumText(350, rowY, hsName[i], COL_WHITE);
-      drawMediumText(700, rowY, Num2Str(hsScore[i]),
-                     (hsScore[i] >= WIN_SCORE) ? COL_GREEN : COL_RED);
+      int rowY = 550 - i * 65;
+      drawMediumText(250, rowY, Num2Str(i + 1), COL_WHITE);
+      drawMediumText(390, rowY, hsName[i], COL_WHITE);
+      drawMediumText(680, rowY, Num2Str(hsScore[i]), COL_GREEN);
     }
   }
 
   DrawRectangle(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, COL_CARD);
-  drawOutline(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, 2, COL_CYAN);
-  drawMediumText(BACK_BTN_X + 52, BACK_BTN_Y + 18, "Back to Menu (M / ESC)",
-                 COL_WHITE);
+  drawMediumText(BACK_BTN_X + 55, BACK_BTN_Y + 18, "BACK TO MENU (M)", COL_WHITE);
 }
 
-// Draw the Instructions & Rules screen.
+// Simple instructions screen.
 void drawInstructions() {
   drawNightSkyline();
   DrawRectangle(90, 125, 840, 600, COL_PANEL);
-  drawOutline(90, 125, 840, 600, 2, COL_CYAN);
-  DrawRectangle(90, 717, 840, 8, COL_GOLD);
+  drawOutline(90, 125, 840, 600, 1, COL_GRID);
+  DrawString(360, 680, "HOW TO PLAY", COL_GOLD);
 
-  DrawString(375, 760, "HOW TO PLAY & RULES", COL_GOLD);
-
-  drawMediumText(130, 668, "Controls:", COL_CYAN);
-  drawMediumText(150, 630, "WASD / Arrow Keys", COL_WHITE);
-  drawMediumText(360, 630, ":  Drive your taxi", COL_MUTED);
-  drawMediumText(150, 594, "SPACE", COL_WHITE);
-  drawMediumText(360, 594, ":  Pick up / Drop off passenger", COL_MUTED);
-  drawMediumText(150, 558, "P", COL_WHITE);
-  drawMediumText(360, 558, ":  Pause / Resume", COL_MUTED);
-  drawMediumText(150, 522, "R", COL_WHITE);
-  drawMediumText(360, 522, ":  Restart game", COL_MUTED);
-  drawMediumText(150, 486, "M / ESC", COL_WHITE);
-  drawMediumText(360, 486, ":  Back to Home Menu", COL_MUTED);
-
-  DrawLine(130, 460, 890, 460, 1, COL_GRID);
-
-  drawMediumText(130, 424, "Scoring & Penalties:", COL_CYAN);
-  drawMediumText(150, 386, "+" + Num2Str(DROP_REWARD) + " pts", COL_GREEN);
-  drawMediumText(245, 386, ":  Drop off passenger at the GREEN flag", COL_GREEN);
-  drawMediumText(150, 350, "+" + Num2Str(OVERTAKE_BONUS) + " pt", COL_CYAN);
-  drawMediumText(245, 350, ":  Pass right next to an AI car (Overtake)", COL_CYAN);
-  drawMediumText(150, 314, "-" + Num2Str(YELLOW_OBS_PENALTY) + " pts", COL_RED);
-  drawMediumText(245, 314,
-                 ":  Hit Building / Tree / Box (-" +
-                     Num2Str(RED_OBS_PENALTY) + " for Red Taxi)",
-                 COL_RED);
-  drawMediumText(150, 278, "-" + Num2Str(YELLOW_CAR_PENALTY) + " pts", COL_RED);
-  drawMediumText(245, 278,
-                 ":  Hit AI Car (-" + Num2Str(RED_CAR_PENALTY) +
-                     " for Red Taxi)",
-                 COL_RED);
-  drawMediumText(150, 242, "-" + Num2Str(PERSON_PENALTY) + " pts", COL_RED);
-  drawMediumText(245, 242, ":  Drive into a waiting passenger", COL_RED);
-
-  DrawLine(130, 216, 890, 216, 1, COL_GRID);
-
-  drawMediumText(130, 178,
-                 "Goal: Reach " + Num2Str(WIN_SCORE) + " points within " +
-                     formatTime(GAME_TIME_LIMIT) + " to WIN!",
-                 COL_GOLD);
+  drawMediumText(150, 610, "1. Use W, A, S, D or Arrow Keys to drive.", COL_WHITE);
+  drawMediumText(150, 560, "2. Move next to a passenger and press SPACE.", COL_WHITE);
+  drawMediumText(150, 510, "3. Find the GREEN destination and press SPACE.", COL_WHITE);
+  drawMediumText(150, 460, "4. Deliver passengers to earn points.", COL_WHITE);
+  drawMediumText(150, 410, "5. Avoid buildings, trees, boxes and other cars.", COL_WHITE);
+  drawMediumText(150, 360, "P = Pause    R = Restart    M = Main Menu", COL_CYAN);
+  drawMediumText(150, 300, "Reach 100 points before 3 minutes end.", COL_GREEN);
 
   DrawRectangle(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, COL_CARD);
-  drawOutline(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, 2, COL_CYAN);
-  drawMediumText(BACK_BTN_X + 52, BACK_BTN_Y + 18, "Back to Menu (M / ESC)",
-                 COL_WHITE);
+  drawMediumText(BACK_BTN_X + 55, BACK_BTN_Y + 18, "BACK TO MENU (M)", COL_WHITE);
 }
 
-// Draw the Win / Time-Up summary screen.
+// Simple win / lose screen.
 void drawGameOver() {
   drawNightSkyline();
   DrawRectangle(160, 160, 700, 545, COL_PANEL);
   drawOutline(160, 160, 700, 545, 2,
               (gameState == STATE_WIN) ? COL_GREEN : COL_RED);
-  DrawRectangle(160, 697, 700, 8,
-                (gameState == STATE_WIN) ? COL_GREEN : COL_RED);
 
   if (gameState == STATE_WIN) {
-    DrawString(410, 632, "YOU WON!", COL_GREEN);
-    drawMediumText(290, 578, "Awesome! You reached " + Num2Str(WIN_SCORE) + "+ points!",
-                   COL_WHITE);
+    DrawString(390, 630, "YOU WON!", COL_GREEN);
   } else {
-    DrawString(405, 632, "TIME UP!", COL_RED);
-    drawMediumText(280, 578,
-                   "Time finished before reaching " + Num2Str(WIN_SCORE) + " points.",
-                   COL_WHITE);
+    DrawString(390, 630, "TIME UP - YOU LOST", COL_RED);
   }
 
-  DrawRectangle(250, 355, 520, 185, COL_CARD);
-  drawOutline(250, 355, 520, 185, 1, COL_GRID);
-  drawMediumText(290, 500, "Driver: " + playerName, COL_GOLD);
-  drawMediumText(290, 460, "Final Score: " + Num2Str(score), COL_WHITE);
-  drawMediumText(290, 420, "Deliveries: " + Num2Str(deliveredCount), COL_WHITE);
-  drawSmallText(290, 380, "Score saved! Press L to view Leaderboard.", COL_MUTED);
+  drawMediumText(300, 550, "Player: " + playerName, COL_WHITE);
+  drawMediumText(300, 500, "Final score: " + Num2Str(score), COL_WHITE);
+  drawMediumText(300, 450, "Deliveries: " + Num2Str(deliveredCount), COL_WHITE);
+  drawMediumText(300, 400, "Score saved in highscores.txt", COL_MUTED);
 
   DrawRectangle(RESTART_BTN_X, END_BTN_Y, END_BTN_W, END_BTN_H, COL_GREEN);
-  drawOutline(RESTART_BTN_X, END_BTN_Y, END_BTN_W, END_BTN_H, 2, COL_WHITE);
-  drawMediumText(RESTART_BTN_X + 76, END_BTN_Y + 20, "Restart (R)", COL_BG);
-
+  drawMediumText(RESTART_BTN_X + 70, END_BTN_Y + 18, "RESTART (R)", COL_BG);
   DrawRectangle(HOME_BTN_X, END_BTN_Y, END_BTN_W, END_BTN_H, COL_CARD);
-  drawOutline(HOME_BTN_X, END_BTN_Y, END_BTN_W, END_BTN_H, 2, COL_CYAN);
-  drawMediumText(HOME_BTN_X + 58, END_BTN_Y + 20, "Home Menu (M)", COL_WHITE);
+  drawMediumText(HOME_BTN_X + 65, END_BTN_Y + 18, "HOME MENU (M)", COL_WHITE);
 }
+
 
 // ============================================================
 //  11. FREEGLUT CALLBACKS
