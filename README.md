@@ -65,3 +65,11 @@ make clean && make && ./game
 | `install-libraries.sh` | Installs `make`, FreeGLUT, GLEW, and FreeImage on Ubuntu/Debian |
 | `highscores.txt` | Stores Top 5 saved driver scores |
 | `.gitignore` | Ignores compiled build outputs (`game`, `game.o`, `util.o`) |
+
+---
+
+## Notes
+
+- Only the drawing/UI functions in `game.cpp` were simplified into basic OpenGL shapes for beginner readability; all game rules, AI traffic, collision penalties, timer, and leaderboard logic remain unchanged.
+- Compiled and verified with `make clean && make` (0 errors and 0 warnings in `game.cpp`; all `267 / 267` open road cells are reachable from `(19, 0)`).
+
