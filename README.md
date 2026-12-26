@@ -20,6 +20,31 @@ A clean, **beginner-friendly 20 × 20 city taxi game** written in first-semester
 
 ---
 
+## Screenshots
+
+### 1. Main Menu
+![Main Menu](screenshots/01-main-menu.png)
+
+### 2. Leaderboard
+![Leaderboard](screenshots/02-leaderboard.png)
+
+### 3. How to Play
+![How to Play](screenshots/03-how-to-play.png)
+
+### 4. Gameplay
+![Gameplay](screenshots/04-gameplay.png)
+
+### 5. Pause Screen
+![Pause Screen](screenshots/05-paused.png)
+
+### 6. Win Screen
+![Win Screen](screenshots/06-win-screen.png)
+
+### 7. Lose Screen (Time Up)
+![Lose Screen](screenshots/07-lose-screen.png)
+
+---
+
 ## How to Build and Run
 
 Install required Linux libraries once (if not already installed):
@@ -64,6 +89,7 @@ make clean && make && ./game
 | `Makefile` | Compiles `./game` (`make`, `make clean`) |
 | `install-libraries.sh` | Installs `make`, FreeGLUT, GLEW, and FreeImage on Ubuntu/Debian |
 | `highscores.txt` | Stores Top 5 saved driver scores |
+| `screenshots/` | Captured PNG screenshots of all 7 game screens |
 | `.gitignore` | Ignores compiled build outputs (`game`, `game.o`, `util.o`) |
 
 ---
