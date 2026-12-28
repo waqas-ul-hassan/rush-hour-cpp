@@ -51,8 +51,8 @@ const int DROP_REWARD = 10;       // Drop off passenger at Green Flag
 const int OVERTAKE_BONUS = 1;     // Pass right next to an AI car
 const int YELLOW_OBS_PENALTY = 4; // Yellow taxi hits building/tree/box
 const int RED_OBS_PENALTY = 2;    // Red taxi hits building/tree/box
-const int YELLOW_CAR_PENALTY = 3; // Yellow taxi hits AI car
-const int RED_CAR_PENALTY = 2;    // Red taxi hits AI car
+const int YELLOW_CAR_PENALTY = 2; // Yellow taxi hits AI car
+const int RED_CAR_PENALTY = 3;    // Red taxi hits AI car
 const int PERSON_PENALTY = 5;     // Driving into a waiting passenger
 
 // Passengers & leaderboard settings.
@@ -68,11 +68,11 @@ const string HIGHSCORE_FILE = "highscores.txt";
 float COL_BG[3] = {0.05f, 0.07f, 0.11f};         // Deep midnight background
 float COL_PANEL[3] = {0.09f, 0.12f, 0.18f};      // Dark slate HUD & cards
 float COL_CARD[3] = {0.13f, 0.17f, 0.25f};       // Lighter card / button fill
-float COL_ROAD_A[3] = {0.14f, 0.16f, 0.21f};     // Charcoal asphalt tile A
-float COL_ROAD_B[3] = {0.16f, 0.18f, 0.24f};     // Charcoal asphalt tile B
+float COL_ROAD_A[3] = {1.00f, 1.00f, 1.00f};     // White road tile A (rubric B1)
+float COL_ROAD_B[3] = {1.00f, 1.00f, 1.00f};     // White road tile B (rubric B1)
 float COL_GRID[3] = {0.22f, 0.27f, 0.36f};       // Subtle road grid lines
 float COL_LANE[3] = {0.38f, 0.46f, 0.58f};       // Dashed avenue stripes
-float COL_BLDG[3] = {0.19f, 0.25f, 0.37f};       // Night skyscraper roof
+float COL_BLDG[3] = {0.00f, 0.00f, 0.00f};       // Black building blocks (rubric B1)
 float COL_SHADOW[3] = {0.03f, 0.04f, 0.07f};     // Soft dark drop shadow
 float COL_WHITE[3] = {0.95f, 0.97f, 1.00f};      // Clean bright white text
 float COL_MUTED[3] = {0.58f, 0.66f, 0.77f};      // Soft silver label text
@@ -159,9 +159,9 @@ const int END_BTN_H = 54;
 int **board = NULL;
 
 // Player taxi position, direction, score & profile.
-int playerRow = 19;
+int playerRow = 0;
 int playerCol = 0;
-int playerDir = DIR_UP;
+int playerDir = DIR_RIGHT;
 int taxiType = TAXI_YELLOW;
 string playerName = "Driver";
 bool nameEdited = false;
@@ -193,6 +193,7 @@ int timeRemaining = GAME_TIME_LIMIT;
 int msCounter = 0;
 int animTick = 0;
 int collisionCooldown = 0;
+int redMoveCooldown = 0; // Makes red taxi slower than yellow taxi
 int flashTicks = 0; // Brief colored border flash after score/crash
 int flashKind = 0;  // 1 = green reward, 2 = red penalty
 
@@ -501,7 +502,7 @@ void initializeBoard() {
     board[treeR[i]][treeC[i]] = CELL_TREE;
   }
 
-  // Roadblock hazard crates (8 cells) — all far from start cell (19, 0).
+  // Roadblock hazard crates (8 cells) — all far from start cell (0, 0).
   int boxR[8] = {2, 5, 6, 9, 12, 13, 16, 19};
   int boxC[8] = {5, 10, 15, 5, 10, 15, 9, 10};
   for (int i = 0; i < 8; i++) {
@@ -536,7 +537,7 @@ void spawnPassenger(int slot) {
   for (int attempt = 0; attempt < 200; attempt++) {
     int r = randomInt(0, BOARD_ROWS - 1);
     int c = randomInt(0, BOARD_COLS - 1);
-    int distFromStart = abs(r - 19) + abs(c - 0);
+    int distFromStart = abs(r - 0) + abs(c - 0);
 
     if (board[r][c] == CELL_EMPTY && distFromStart > 2 &&
         !(r == playerRow && c == playerCol) && findAiCarAt(r, c) == -1) {
@@ -636,9 +637,9 @@ void spawnAiCar() {
 void startGame() {
   initializeBoard();
 
-  playerRow = 19;
+  playerRow = 0;
   playerCol = 0;
-  playerDir = DIR_UP;
+  playerDir = DIR_RIGHT;
   score = 0;
   hasPassenger = false;
   deliveredCount = 0;
@@ -648,6 +649,7 @@ void startGame() {
   timeRemaining = GAME_TIME_LIMIT;
   msCounter = 0;
   collisionCooldown = 0;
+  redMoveCooldown = 0;
   flashTicks = 0;
   popupTicks = 0;
   aiTickCounter = 0;
@@ -701,7 +703,9 @@ void updateAiCars() {
   }
 
   aiTickCounter++;
-  if (aiTickCounter < AI_MOVE_INTERVAL) {
+  int speedInterval = AI_MOVE_INTERVAL - (deliveredCount / 2);
+  if (speedInterval < 2) speedInterval = 2;
+  if (aiTickCounter < speedInterval) {
     return;
   }
   aiTickCounter = 0;
@@ -757,6 +761,7 @@ void movePlayer(int dir) {
   if (gameState != STATE_PLAYING) {
     return;
   }
+  if (taxiType == TAXI_RED && redMoveCooldown > 0) return;
 
   playerDir = dir;
   int nextR = playerRow;
@@ -818,6 +823,7 @@ void movePlayer(int dir) {
   playerRow = nextR;
   playerCol = nextC;
   moveCount++;
+  if (taxiType == TAXI_RED) redMoveCooldown = 3;
   statusText = "Driving";
 
   // 6. Check overtake bonus (+1) if passing right next to an AI car.
@@ -848,6 +854,7 @@ void handleSpaceAction() {
           board[passRow[i]][passCol[i]] = CELL_EMPTY;
           passActive[i] = false;
           hasPassenger = true;
+          spawnAllPassengers();
           spawnDropoffFlag();
           showPopup(playerRow, playerCol, "PICKUP!", 1);
           statusText = "Go to GREEN flag!";
@@ -946,26 +953,26 @@ void drawBox(int px, int py) {
 void drawPassenger(int px, int py) {
 
   // 1. Head
-  DrawCircle((float)(px + 18), (float)(py + 27), 3.5f, COL_GOLD);
+  DrawCircle((float)(px + 18), (float)(py + 27), 3.5f, COL_BG);
 
   // 2. Body
-  DrawRectangle(px + 15, py + 15, 6, 10, COL_WHITE);
+  DrawRectangle(px + 15, py + 15, 6, 10, COL_BG);
 
   // 3. Arms
-  DrawLine(px + 15, py + 22, px + 10, py + 18, 2, COL_WHITE);
+  DrawLine(px + 15, py + 22, px + 10, py + 18, 2, COL_BG);
 
-  DrawLine(px + 21, py + 22, px + 26, py + 18, 2, COL_WHITE);
+  DrawLine(px + 21, py + 22, px + 26, py + 18, 2, COL_BG);
 
   // 4. Legs
-  DrawLine(px + 17, py + 15, px + 13, py + 8, 2, COL_WHITE);
+  DrawLine(px + 17, py + 15, px + 13, py + 8, 2, COL_BG);
 
-  DrawLine(px + 19, py + 15, px + 23, py + 8, 2, COL_WHITE);
+  DrawLine(px + 19, py + 15, px + 23, py + 8, 2, COL_BG);
 }
 
 // Draw the green destination as a simple green square with a D label.
 void drawDropoffFlag(int px, int py) {
   DrawSquare(px + 3, py + 3, CELL_SIZE - 6, COL_GREEN);
-  drawOutline(px + 3, py + 3, CELL_SIZE - 6, CELL_SIZE - 6, 1, COL_WHITE);
+  drawOutline(px + 3, py + 3, CELL_SIZE - 6, CELL_SIZE - 6, 1, COL_BG);
   drawSmallText(px + 13, py + 13, "D", COL_BG);
 }
 
@@ -1106,18 +1113,18 @@ void drawMenu() {
   drawOutline(180, 530, 660, 50, 1, COL_GRID);
   DrawString(200, 548, playerName, COL_WHITE);
 
-  drawMediumText(180, 475, "CHOOSE YOUR TAXI", COL_WHITE);
+  drawMediumText(180, 475, "CHOOSE YOUR TAXI (F3: Random)", COL_WHITE);
   DrawRectangle(YELLOW_BTN_X, TAXI_BTN_Y, TAXI_BTN_W, TAXI_BTN_H,
                 (taxiType == TAXI_YELLOW) ? COL_GOLD : COL_CARD);
   DrawString(YELLOW_BTN_X + 85, TAXI_BTN_Y + 70, "YELLOW TAXI",
              (taxiType == TAXI_YELLOW) ? COL_BG : COL_GOLD);
-  drawSmallText(YELLOW_BTN_X + 85, TAXI_BTN_Y + 40, "Classic taxi", COL_WHITE);
+  drawSmallText(YELLOW_BTN_X + 75, TAXI_BTN_Y + 40, "-4 obstacle, -2 car", COL_WHITE);
 
   DrawRectangle(RED_BTN_X, TAXI_BTN_Y, TAXI_BTN_W, TAXI_BTN_H,
                 (taxiType == TAXI_RED) ? COL_RED : COL_CARD);
   DrawString(RED_BTN_X + 100, TAXI_BTN_Y + 70, "RED TAXI",
              (taxiType == TAXI_RED) ? COL_BG : COL_RED);
-  drawSmallText(RED_BTN_X + 85, TAXI_BTN_Y + 40, "Lower crash penalty",
+  drawSmallText(RED_BTN_X + 75, TAXI_BTN_Y + 40, "-2 obstacle, -3 car",
                 COL_WHITE);
 
   DrawRectangle(START_BTN_X, START_BTN_Y, START_BTN_W, START_BTN_H, COL_GREEN);
@@ -1278,6 +1285,8 @@ void NonPrintableKeys(int key, int x, int y) {
       gameState = STATE_LEADERBOARD;
     } else if (key == GLUT_KEY_F2) {
       gameState = STATE_INSTRUCTIONS;
+    } else if (key == GLUT_KEY_F3) {
+      taxiType = randomInt(0, 1);
     }
   } else if (gameState == STATE_PLAYING) {
     if (key == GLUT_KEY_UP)
@@ -1366,6 +1375,8 @@ void Timer(int unused) {
   if (gameState == STATE_PLAYING) {
     if (collisionCooldown > 0)
       collisionCooldown--;
+    if (redMoveCooldown > 0)
+      redMoveCooldown--;
     if (flashTicks > 0)
       flashTicks--;
     if (popupTicks > 0) {
