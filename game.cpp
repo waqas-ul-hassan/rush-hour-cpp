@@ -1,18 +1,17 @@
+// Name : Waqas Ul Hassan
+// Rollnumber : 260201086
+// Class : CS7A
+
 // ============================================================
 //  game.cpp  -  Rush Hour Taxi (Easy Beginner C++ Edition)
 //  Department of Computing - Programming Fundamentals Project
 //
 //  HOW TO BUILD AND RUN:
-//    make clean
-//    make
-//    ./game
+//    make clean && make && ./game
 //
-//  SIMPLE CONCEPTS USED (No Pointers, No Structs, No Classes):
-//    - Constants & global variables (int, bool, string)
-//    - 1D arrays (passengers, AI cars, leaderboard)
-//    - 2D array: board[20][20] for the city map
-//    - if / else, for / while loops, and simple functions
-//    - Basic file I/O (<fstream>) for highscores.txt
+//  SIMPLE CONCEPTS USED:
+//    - Variables, loops, if/else, simple functions, <fstream>
+//    - Basic pointers & dynamic memory (new / delete[])
 // ============================================================
 
 #include "util.h"   // Drawing helpers, colors[], Num2Str(), FreeGLUT
@@ -38,27 +37,27 @@ const int BOARD_START_X = 30;
 const int BOARD_START_Y = 30;
 
 // Timer, goal, traffic speed & cooldown settings.
-const int GAME_TIME_LIMIT = 180;      // 3 minutes (in seconds)
-const int WIN_SCORE = 100;            // Score needed to win
-const int TIMER_MS = 50;              // Timer tick every 50 ms (20 ticks = 1 sec)
-const int INITIAL_AI_CARS = 4;        // Cars at the start of the game
-const int MAX_AI_CARS = 10;           // Max AI cars on the road
-const int AI_MOVE_INTERVAL = 6;       // AI moves every 6 ticks (0.3 sec)
-const int OVERTAKE_COOLDOWN = 60;     // 3 sec cooldown before next overtake bonus
-const int COLLISION_COOLDOWN = 6;     // Prevents double penalty while holding a key
+const int GAME_TIME_LIMIT = 180;  // 3 minutes (in seconds)
+const int WIN_SCORE = 100;        // Score needed to win
+const int TIMER_MS = 50;          // Timer tick every 50 ms (20 ticks = 1 sec)
+const int INITIAL_AI_CARS = 4;    // Cars at the start of the game
+const int MAX_AI_CARS = 10;       // Max AI cars on the road
+const int AI_MOVE_INTERVAL = 6;   // AI moves every 6 ticks (0.3 sec)
+const int OVERTAKE_COOLDOWN = 60; // 3 sec cooldown before next overtake bonus
+const int COLLISION_COOLDOWN = 6; // Prevents double penalty while holding a key
 
 // Rewards & penalties.
-const int DROP_REWARD = 10;           // Drop off passenger at Green Flag
-const int OVERTAKE_BONUS = 1;         // Pass right next to an AI car
-const int YELLOW_OBS_PENALTY = 4;     // Yellow taxi hits building/tree/box
-const int RED_OBS_PENALTY = 2;        // Red taxi hits building/tree/box
-const int YELLOW_CAR_PENALTY = 3;     // Yellow taxi hits AI car
-const int RED_CAR_PENALTY = 2;        // Red taxi hits AI car
-const int PERSON_PENALTY = 5;         // Driving into a waiting passenger
+const int DROP_REWARD = 10;       // Drop off passenger at Green Flag
+const int OVERTAKE_BONUS = 1;     // Pass right next to an AI car
+const int YELLOW_OBS_PENALTY = 4; // Yellow taxi hits building/tree/box
+const int RED_OBS_PENALTY = 2;    // Red taxi hits building/tree/box
+const int YELLOW_CAR_PENALTY = 3; // Yellow taxi hits AI car
+const int RED_CAR_PENALTY = 2;    // Red taxi hits AI car
+const int PERSON_PENALTY = 5;     // Driving into a waiting passenger
 
 // Passengers & leaderboard settings.
 const int MAX_PASSENGERS = 4;
-const int MIN_DROPOFF_DIST = 6;       // Green flag spawns at least 6 cells away
+const int MIN_DROPOFF_DIST = 6; // Green flag spawns at least 6 cells away
 const int MAX_HIGH_SCORES = 5;
 const string HIGHSCORE_FILE = "highscores.txt";
 
@@ -66,23 +65,23 @@ const string HIGHSCORE_FILE = "highscores.txt";
 //  2. DARK NIGHT CITY COLOR PALETTE (Red, Green, Blue: 0.0..1.0)
 // ============================================================
 
-float COL_BG[3] = {0.05f, 0.07f, 0.11f};        // Deep midnight background
-float COL_PANEL[3] = {0.09f, 0.12f, 0.18f};     // Dark slate HUD & cards
-float COL_CARD[3] = {0.13f, 0.17f, 0.25f};      // Lighter card / button fill
-float COL_ROAD_A[3] = {0.14f, 0.16f, 0.21f};    // Charcoal asphalt tile A
-float COL_ROAD_B[3] = {0.16f, 0.18f, 0.24f};    // Charcoal asphalt tile B
-float COL_GRID[3] = {0.22f, 0.27f, 0.36f};      // Subtle road grid lines
-float COL_LANE[3] = {0.38f, 0.46f, 0.58f};      // Dashed avenue stripes
-float COL_BLDG[3] = {0.19f, 0.25f, 0.37f};      // Night skyscraper roof
-float COL_SHADOW[3] = {0.03f, 0.04f, 0.07f};    // Soft dark drop shadow
-float COL_WHITE[3] = {0.95f, 0.97f, 1.00f};     // Clean bright white text
-float COL_MUTED[3] = {0.58f, 0.66f, 0.77f};     // Soft silver label text
-float COL_GOLD[3] = {1.00f, 0.78f, 0.12f};      // Taxi gold / lit windows
-float COL_CYAN[3] = {0.16f, 0.84f, 0.92f};      // Electric cyan accent
-float COL_GREEN[3] = {0.12f, 0.84f, 0.52f};     // Emerald green flag / trees
+float COL_BG[3] = {0.05f, 0.07f, 0.11f};         // Deep midnight background
+float COL_PANEL[3] = {0.09f, 0.12f, 0.18f};      // Dark slate HUD & cards
+float COL_CARD[3] = {0.13f, 0.17f, 0.25f};       // Lighter card / button fill
+float COL_ROAD_A[3] = {0.14f, 0.16f, 0.21f};     // Charcoal asphalt tile A
+float COL_ROAD_B[3] = {0.16f, 0.18f, 0.24f};     // Charcoal asphalt tile B
+float COL_GRID[3] = {0.22f, 0.27f, 0.36f};       // Subtle road grid lines
+float COL_LANE[3] = {0.38f, 0.46f, 0.58f};       // Dashed avenue stripes
+float COL_BLDG[3] = {0.19f, 0.25f, 0.37f};       // Night skyscraper roof
+float COL_SHADOW[3] = {0.03f, 0.04f, 0.07f};     // Soft dark drop shadow
+float COL_WHITE[3] = {0.95f, 0.97f, 1.00f};      // Clean bright white text
+float COL_MUTED[3] = {0.58f, 0.66f, 0.77f};      // Soft silver label text
+float COL_GOLD[3] = {1.00f, 0.78f, 0.12f};       // Taxi gold / lit windows
+float COL_CYAN[3] = {0.16f, 0.84f, 0.92f};       // Electric cyan accent
+float COL_GREEN[3] = {0.12f, 0.84f, 0.52f};      // Emerald green flag / trees
 float COL_DARK_GREEN[3] = {0.06f, 0.46f, 0.28f}; // Tree outer ring shadow
-float COL_RED[3] = {0.95f, 0.28f, 0.34f};       // Coral red taxi / penalties
-float COL_ORANGE[3] = {0.96f, 0.53f, 0.18f};    // Amber roadblock crates
+float COL_RED[3] = {0.95f, 0.28f, 0.34f};        // Coral red taxi / penalties
+float COL_ORANGE[3] = {0.96f, 0.53f, 0.18f};     // Amber roadblock crates
 
 // ============================================================
 //  3. BOARD CODES, DIRECTIONS, SCREENS & BUTTON POSITIONS
@@ -156,8 +155,8 @@ const int END_BTN_H = 54;
 //  4. GLOBAL GAME VARIABLES (Simple Arrays & Variables)
 // ============================================================
 
-// 2D city grid: stores CELL_EMPTY, CELL_BUILDING, CELL_TREE, etc.
-int board[BOARD_ROWS][BOARD_COLS];
+// 2D city grid (allocated dynamically in allocateMemory()).
+int **board = NULL;
 
 // Player taxi position, direction, score & profile.
 int playerRow = 19;
@@ -171,22 +170,22 @@ bool hasPassenger = false;
 int deliveredCount = 0;
 int moveCount = 0;
 
-// Waiting passengers (4 simple parallel arrays).
-int passRow[MAX_PASSENGERS];
-int passCol[MAX_PASSENGERS];
-bool passActive[MAX_PASSENGERS];
+// Waiting passengers (dynamic parallel arrays).
+int *passRow = NULL;
+int *passCol = NULL;
+bool *passActive = NULL;
 
 // Current Green Flag drop-off cell (-1 means none active).
 int dropoffRow = -1;
 int dropoffCol = -1;
 
-// AI traffic cars (simple parallel arrays).
-int aiRow[MAX_AI_CARS];
-int aiCol[MAX_AI_CARS];
-int aiDir[MAX_AI_CARS];
-int aiColor[MAX_AI_CARS];
-int aiOvertakeCooldown[MAX_AI_CARS];
-bool aiActive[MAX_AI_CARS];
+// AI traffic cars (dynamic parallel arrays).
+int *aiRow = NULL;
+int *aiCol = NULL;
+int *aiDir = NULL;
+int *aiColor = NULL;
+int *aiOvertakeCooldown = NULL;
+bool *aiActive = NULL;
 int aiTickCounter = 0;
 
 // Timer & visual effect counters.
@@ -214,14 +213,50 @@ int hsScore[MAX_HIGH_SCORES];
 int hsCount = 0;
 bool scoreSaved = false;
 
+// Allocate dynamic memory for board, passengers, and AI cars.
+void allocateMemory() {
+  board = new int *[BOARD_ROWS];
+  for (int r = 0; r < BOARD_ROWS; r++)
+    board[r] = new int[BOARD_COLS];
+  passRow = new int[MAX_PASSENGERS];
+  passCol = new int[MAX_PASSENGERS];
+  passActive = new bool[MAX_PASSENGERS];
+  aiRow = new int[MAX_AI_CARS];
+  aiCol = new int[MAX_AI_CARS];
+  aiDir = new int[MAX_AI_CARS];
+  aiColor = new int[MAX_AI_CARS];
+  aiOvertakeCooldown = new int[MAX_AI_CARS];
+  aiActive = new bool[MAX_AI_CARS];
+}
+
+// Release all dynamically allocated memory before exiting.
+void freeMemory() {
+  if (board != NULL) {
+    for (int r = 0; r < BOARD_ROWS; r++)
+      delete[] board[r];
+    delete[] board;
+    board = NULL;
+  }
+  delete[] passRow;
+  delete[] passCol;
+  delete[] passActive;
+  delete[] aiRow;
+  delete[] aiCol;
+  delete[] aiDir;
+  delete[] aiColor;
+  delete[] aiOvertakeCooldown;
+  delete[] aiActive;
+  passRow = passCol = aiRow = aiCol = aiDir = aiColor = aiOvertakeCooldown =
+      NULL;
+  passActive = aiActive = NULL;
+}
+
 // ============================================================
 //  5. SIMPLE HELPER FUNCTIONS
 // ============================================================
 
 // Convert board column (0..19) to OpenGL pixel X.
-int colToPixelX(int col) {
-  return BOARD_START_X + col * CELL_SIZE;
-}
+int colToPixelX(int col) { return BOARD_START_X + col * CELL_SIZE; }
 
 // Convert board row (0 = top, 19 = bottom) to OpenGL pixel Y.
 int rowToPixelY(int row) {
@@ -319,9 +354,22 @@ void showPopup(int row, int col, string text, int kind) {
   popupKind = kind;
 }
 
+// Simple pointer helpers: update a value or swap two items via addresses.
+void updateScore(int *scorePtr, int delta) { *scorePtr += delta; }
+void swapInt(int *a, int *b) {
+  int t = *a;
+  *a = *b;
+  *b = t;
+}
+void swapString(string *a, string *b) {
+  string t = *a;
+  *a = *b;
+  *b = t;
+}
+
 // Update score, trigger popup message & brief map border flash.
 void changeScore(int delta, string label, int kind) {
-  score += delta;
+  updateScore(&score, delta);
   showPopup(playerRow, playerCol, label, kind);
   flashTicks = 10;
   flashKind = (delta >= 0) ? 1 : 2;
@@ -336,13 +384,8 @@ void sortHighScores() {
   for (int i = 0; i < hsCount - 1; i++) {
     for (int j = i + 1; j < hsCount; j++) {
       if (hsScore[j] > hsScore[i]) {
-        int tempScore = hsScore[i];
-        hsScore[i] = hsScore[j];
-        hsScore[j] = tempScore;
-
-        string tempName = hsName[i];
-        hsName[i] = hsName[j];
-        hsName[j] = tempName;
+        swapInt(&hsScore[i], &hsScore[j]);
+        swapString(&hsName[i], &hsName[j]);
       }
     }
   }
@@ -415,7 +458,8 @@ void placeBlock(int startR, int startC, int height, int width) {
 }
 
 // Build a clean 20x20 city layout with wide, connected avenues.
-// Rows 0, 3, 7, 10, 14, 15, 18, 19 and Cols 0, 4, 5, 9, 10, 14, 15, 19 are open.
+// Rows 0, 3, 7, 10, 14, 15, 18, 19 and Cols 0, 4, 5, 9, 10, 14, 15, 19 are
+// open.
 void initializeBoard() {
   for (int r = 0; r < BOARD_ROWS; r++) {
     for (int c = 0; c < BOARD_COLS; c++) {
@@ -449,7 +493,8 @@ void initializeBoard() {
   placeBlock(16, 11, 2, 3);
   placeBlock(16, 16, 2, 2);
 
-  // Decorative park trees (8 cells) — placed on wide lanes so nothing is blocked.
+  // Decorative park trees (8 cells) — placed on wide lanes so nothing is
+  // blocked.
   int treeR[8] = {0, 0, 3, 7, 10, 14, 15, 18};
   int treeC[8] = {4, 14, 9, 4, 14, 9, 4, 14};
   for (int i = 0; i < 8; i++) {
@@ -464,27 +509,17 @@ void initializeBoard() {
   }
 }
 
-// Count active waiting passengers.
-int countPassengers() {
+// Count true values in a bool array using pointer traversal.
+int countActive(bool *arr, int size) {
   int total = 0;
-  for (int i = 0; i < MAX_PASSENGERS; i++) {
-    if (passActive[i]) {
+  for (int i = 0; i < size; i++) {
+    if (*(arr + i))
       total++;
-    }
   }
   return total;
 }
-
-// Count active AI cars on the map.
-int countAiCars() {
-  int total = 0;
-  for (int i = 0; i < MAX_AI_CARS; i++) {
-    if (aiActive[i]) {
-      total++;
-    }
-  }
-  return total;
-}
+int countPassengers() { return countActive(passActive, MAX_PASSENGERS); }
+int countAiCars() { return countActive(aiActive, MAX_AI_CARS); }
 
 // Return index of AI car at (r, c), or -1 if no AI car is there.
 int findAiCarAt(int r, int c) {
@@ -575,8 +610,8 @@ void spawnAiCar() {
   }
 
   // Bright colors that look crisp against dark night roads.
-  int carPalette[10] = {CYAN,       SKY_BLUE,  MEDIUM_PURPLE, HOT_PINK,
-                        LIME_GREEN, SILVER,    TURQUOISE,     ORCHID,
+  int carPalette[10] = {CYAN,          SKY_BLUE,   MEDIUM_PURPLE, HOT_PINK,
+                        LIME_GREEN,    SILVER,     TURQUOISE,     ORCHID,
                         DEEP_SKY_BLUE, LIGHT_CORAL};
 
   for (int attempt = 0; attempt < 200; attempt++) {
@@ -704,9 +739,8 @@ void updateAiCars() {
     if (chosenDir == -1 && isOpenForAi(nextR, nextC, i)) {
       chosenDir = curD;
     }
-    if (chosenDir == -1 &&
-        isOpenForAi(aiRow[i] + dr[opposite[curD]],
-                    aiCol[i] + dc[opposite[curD]], i)) {
+    if (chosenDir == -1 && isOpenForAi(aiRow[i] + dr[opposite[curD]],
+                                       aiCol[i] + dc[opposite[curD]], i)) {
       chosenDir = opposite[curD];
     }
 
@@ -747,7 +781,8 @@ void movePlayer(int dir) {
   // 2. Check AI traffic car crash.
   if (findAiCarAt(nextR, nextC) != -1) {
     if (collisionCooldown == 0) {
-      int penalty = (taxiType == TAXI_RED) ? RED_CAR_PENALTY : YELLOW_CAR_PENALTY;
+      int penalty =
+          (taxiType == TAXI_RED) ? RED_CAR_PENALTY : YELLOW_CAR_PENALTY;
       changeScore(-penalty, "-" + Num2Str(penalty) + " pts", 2);
       collisionCooldown = COLLISION_COOLDOWN;
       statusText = "Car Crash! -" + Num2Str(penalty);
@@ -770,7 +805,8 @@ void movePlayer(int dir) {
   // 4. Check hitting a building, tree, or crate.
   if (target == CELL_BUILDING || target == CELL_TREE || target == CELL_BOX) {
     if (collisionCooldown == 0) {
-      int penalty = (taxiType == TAXI_RED) ? RED_OBS_PENALTY : YELLOW_OBS_PENALTY;
+      int penalty =
+          (taxiType == TAXI_RED) ? RED_OBS_PENALTY : YELLOW_OBS_PENALTY;
       changeScore(-penalty, "-" + Num2Str(penalty) + " pts", 2);
       collisionCooldown = COLLISION_COOLDOWN;
       statusText = "Obstacle! -" + Num2Str(penalty);
@@ -909,34 +945,21 @@ void drawBox(int px, int py) {
 // Draw a simple human passenger.
 void drawPassenger(int px, int py) {
 
-    // 1. Head
-    DrawCircle(
-        (float)(px + 18),
-        (float)(py + 27),
-        3.5f,
-        COL_GOLD
-    );
+  // 1. Head
+  DrawCircle((float)(px + 18), (float)(py + 27), 3.5f, COL_GOLD);
 
-    // 2. Body
-    DrawRectangle(
-        px + 15, py + 15,
-        6, 10,
-        COL_WHITE
-    );
+  // 2. Body
+  DrawRectangle(px + 15, py + 15, 6, 10, COL_WHITE);
 
-    // 3. Arms
-    DrawLine(px + 15, py + 22,
-             px + 10, py + 18, 2, COL_WHITE);
+  // 3. Arms
+  DrawLine(px + 15, py + 22, px + 10, py + 18, 2, COL_WHITE);
 
-    DrawLine(px + 21, py + 22,
-             px + 26, py + 18, 2, COL_WHITE);
+  DrawLine(px + 21, py + 22, px + 26, py + 18, 2, COL_WHITE);
 
-    // 4. Legs
-    DrawLine(px + 17, py + 15,
-             px + 13, py + 8, 2, COL_WHITE);
+  // 4. Legs
+  DrawLine(px + 17, py + 15, px + 13, py + 8, 2, COL_WHITE);
 
-    DrawLine(px + 19, py + 15,
-             px + 23, py + 8, 2, COL_WHITE);
+  DrawLine(px + 19, py + 15, px + 23, py + 8, 2, COL_WHITE);
 }
 
 // Draw the green destination as a simple green square with a D label.
@@ -963,8 +986,7 @@ void drawVehicleShape(int x, int y, int dir, float bodyColor[], bool isPlayer) {
   }
 
   if (isPlayer) {
-    DrawCircle((float)(x + CELL_SIZE / 2),
-               (float)(y + CELL_SIZE / 2), 3.5f,
+    DrawCircle((float)(x + CELL_SIZE / 2), (float)(y + CELL_SIZE / 2), 3.5f,
                hasPassenger ? COL_GREEN : COL_WHITE);
   }
 }
@@ -1008,12 +1030,11 @@ void drawBoard() {
 
   // Simple border around the board.
   if (flashTicks > 0) {
-    drawOutline(BOARD_START_X - 2, BOARD_START_Y - 2,
-                boardW + 4, boardH + 4, 3,
+    drawOutline(BOARD_START_X - 2, BOARD_START_Y - 2, boardW + 4, boardH + 4, 3,
                 (flashKind == 1) ? COL_GREEN : COL_RED);
   } else {
-    drawOutline(BOARD_START_X - 2, BOARD_START_Y - 2,
-                boardW + 4, boardH + 4, 2, COL_GRID);
+    drawOutline(BOARD_START_X - 2, BOARD_START_Y - 2, boardW + 4, boardH + 4, 2,
+                COL_GRID);
   }
 }
 
@@ -1035,13 +1056,14 @@ void drawHUD() {
   drawSmallText(HUD_X + 14, 705,
                 (taxiType == TAXI_RED) ? "Taxi: RED" : "Taxi: YELLOW",
                 (taxiType == TAXI_RED) ? COL_RED : COL_GOLD);
-  drawSmallText(HUD_X + 14, 665, "Score: " + Num2Str(score) + " / " +
-                                      Num2Str(WIN_SCORE), COL_WHITE);
-  drawSmallText(HUD_X + 14, 635, "Time: " + formatTime(timeRemaining), COL_GREEN);
-  drawSmallText(HUD_X + 14, 595,
-                "Delivered: " + Num2Str(deliveredCount), COL_WHITE);
-  drawSmallText(HUD_X + 14, 565,
-                "Moves: " + Num2Str(moveCount), COL_WHITE);
+  drawSmallText(HUD_X + 14, 665,
+                "Score: " + Num2Str(score) + " / " + Num2Str(WIN_SCORE),
+                COL_WHITE);
+  drawSmallText(HUD_X + 14, 635, "Time: " + formatTime(timeRemaining),
+                COL_GREEN);
+  drawSmallText(HUD_X + 14, 595, "Delivered: " + Num2Str(deliveredCount),
+                COL_WHITE);
+  drawSmallText(HUD_X + 14, 565, "Moves: " + Num2Str(moveCount), COL_WHITE);
   drawSmallText(HUD_X + 14, 525,
                 hasPassenger ? "Passenger: YES" : "Passenger: NO",
                 hasPassenger ? COL_GREEN : COL_CYAN);
@@ -1076,7 +1098,8 @@ void drawMenu() {
   DrawRectangle(130, 95, 760, 655, COL_PANEL);
   drawOutline(130, 95, 760, 655, 2, COL_GRID);
   DrawString(390, 690, "RUSH HOUR TAXI", COL_GOLD);
-  drawMediumText(300, 650, "Pick up passengers and reach 100 points", COL_WHITE);
+  drawMediumText(300, 650, "Pick up passengers and reach 100 points",
+                 COL_WHITE);
 
   drawMediumText(180, 594, "PLAYER NAME (type on keyboard):", COL_WHITE);
   DrawRectangle(180, 530, 660, 50, COL_CARD);
@@ -1094,7 +1117,8 @@ void drawMenu() {
                 (taxiType == TAXI_RED) ? COL_RED : COL_CARD);
   DrawString(RED_BTN_X + 100, TAXI_BTN_Y + 70, "RED TAXI",
              (taxiType == TAXI_RED) ? COL_BG : COL_RED);
-  drawSmallText(RED_BTN_X + 85, TAXI_BTN_Y + 40, "Lower crash penalty", COL_WHITE);
+  drawSmallText(RED_BTN_X + 85, TAXI_BTN_Y + 40, "Lower crash penalty",
+                COL_WHITE);
 
   DrawRectangle(START_BTN_X, START_BTN_Y, START_BTN_W, START_BTN_H, COL_GREEN);
   DrawString(START_BTN_X + 235, START_BTN_Y + 20, "START GAME (ENTER)", COL_BG);
@@ -1129,7 +1153,8 @@ void drawLeaderboard() {
   }
 
   DrawRectangle(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, COL_CARD);
-  drawMediumText(BACK_BTN_X + 55, BACK_BTN_Y + 18, "BACK TO MENU (M)", COL_WHITE);
+  drawMediumText(BACK_BTN_X + 55, BACK_BTN_Y + 18, "BACK TO MENU (M)",
+                 COL_WHITE);
 }
 
 // Simple instructions screen.
@@ -1139,16 +1164,22 @@ void drawInstructions() {
   drawOutline(90, 125, 840, 600, 1, COL_GRID);
   DrawString(360, 680, "HOW TO PLAY", COL_GOLD);
 
-  drawMediumText(150, 610, "1. Use W, A, S, D or Arrow Keys to drive.", COL_WHITE);
-  drawMediumText(150, 560, "2. Move next to a passenger and press SPACE.", COL_WHITE);
-  drawMediumText(150, 510, "3. Find the GREEN destination and press SPACE.", COL_WHITE);
+  drawMediumText(150, 610, "1. Use W, A, S, D or Arrow Keys to drive.",
+                 COL_WHITE);
+  drawMediumText(150, 560, "2. Move next to a passenger and press SPACE.",
+                 COL_WHITE);
+  drawMediumText(150, 510, "3. Find the GREEN destination and press SPACE.",
+                 COL_WHITE);
   drawMediumText(150, 460, "4. Deliver passengers to earn points.", COL_WHITE);
-  drawMediumText(150, 410, "5. Avoid buildings, trees, boxes and other cars.", COL_WHITE);
-  drawMediumText(150, 360, "P = Pause    R = Restart    M = Main Menu", COL_CYAN);
+  drawMediumText(150, 410, "5. Avoid buildings, trees, boxes and other cars.",
+                 COL_WHITE);
+  drawMediumText(150, 360, "P = Pause    R = Restart    M = Main Menu",
+                 COL_CYAN);
   drawMediumText(150, 300, "Reach 100 points before 3 minutes end.", COL_GREEN);
 
   DrawRectangle(BACK_BTN_X, BACK_BTN_Y, BACK_BTN_W, BACK_BTN_H, COL_CARD);
-  drawMediumText(BACK_BTN_X + 55, BACK_BTN_Y + 18, "BACK TO MENU (M)", COL_WHITE);
+  drawMediumText(BACK_BTN_X + 55, BACK_BTN_Y + 18, "BACK TO MENU (M)",
+                 COL_WHITE);
 }
 
 // Simple win / lose screen.
@@ -1174,7 +1205,6 @@ void drawGameOver() {
   DrawRectangle(HOME_BTN_X, END_BTN_Y, END_BTN_W, END_BTN_H, COL_CARD);
   drawMediumText(HOME_BTN_X + 65, END_BTN_Y + 18, "HOME MENU (M)", COL_WHITE);
 }
-
 
 // ============================================================
 //  11. FREEGLUT CALLBACKS
@@ -1207,8 +1237,8 @@ void GameDisplay() {
     // Draw AI traffic cars.
     for (int i = 0; i < MAX_AI_CARS; i++) {
       if (aiActive[i]) {
-        drawVehicleShape(colToPixelX(aiCol[i]), rowToPixelY(aiRow[i]),
-                         aiDir[i], colors[aiColor[i]], false);
+        drawVehicleShape(colToPixelX(aiCol[i]), rowToPixelY(aiRow[i]), aiDir[i],
+                         colors[aiColor[i]], false);
       }
     }
 
@@ -1250,10 +1280,14 @@ void NonPrintableKeys(int key, int x, int y) {
       gameState = STATE_INSTRUCTIONS;
     }
   } else if (gameState == STATE_PLAYING) {
-    if (key == GLUT_KEY_UP) movePlayer(DIR_UP);
-    else if (key == GLUT_KEY_DOWN) movePlayer(DIR_DOWN);
-    else if (key == GLUT_KEY_LEFT) movePlayer(DIR_LEFT);
-    else if (key == GLUT_KEY_RIGHT) movePlayer(DIR_RIGHT);
+    if (key == GLUT_KEY_UP)
+      movePlayer(DIR_UP);
+    else if (key == GLUT_KEY_DOWN)
+      movePlayer(DIR_DOWN);
+    else if (key == GLUT_KEY_LEFT)
+      movePlayer(DIR_LEFT);
+    else if (key == GLUT_KEY_RIGHT)
+      movePlayer(DIR_RIGHT);
   }
   glutPostRedisplay();
 }
@@ -1288,7 +1322,8 @@ void PrintableKeys(unsigned char key, int x, int y) {
     }
   } else if (gameState == STATE_LEADERBOARD ||
              gameState == STATE_INSTRUCTIONS) {
-    if (key == KEY_ESC || key == 'm' || key == 'M' || key == 'b' || key == 'B') {
+    if (key == KEY_ESC || key == 'm' || key == 'M' || key == 'b' ||
+        key == 'B') {
       gameState = STATE_MENU;
     }
   } else if (gameState == STATE_PLAYING || gameState == STATE_PAUSED) {
@@ -1299,11 +1334,16 @@ void PrintableKeys(unsigned char key, int x, int y) {
     } else if (key == 'm' || key == 'M' || key == KEY_ESC) {
       gameState = STATE_MENU;
     } else if (gameState == STATE_PLAYING) {
-      if (key == 'w' || key == 'W') movePlayer(DIR_UP);
-      else if (key == 's' || key == 'S') movePlayer(DIR_DOWN);
-      else if (key == 'a' || key == 'A') movePlayer(DIR_LEFT);
-      else if (key == 'd' || key == 'D') movePlayer(DIR_RIGHT);
-      else if (key == ' ') handleSpaceAction();
+      if (key == 'w' || key == 'W')
+        movePlayer(DIR_UP);
+      else if (key == 's' || key == 'S')
+        movePlayer(DIR_DOWN);
+      else if (key == 'a' || key == 'A')
+        movePlayer(DIR_LEFT);
+      else if (key == 'd' || key == 'D')
+        movePlayer(DIR_RIGHT);
+      else if (key == ' ')
+        handleSpaceAction();
     }
   } else if (gameState == STATE_WIN || gameState == STATE_LOSE) {
     if (key == 'r' || key == 'R') {
@@ -1324,8 +1364,10 @@ void Timer(int unused) {
   updateTimer();
 
   if (gameState == STATE_PLAYING) {
-    if (collisionCooldown > 0) collisionCooldown--;
-    if (flashTicks > 0) flashTicks--;
+    if (collisionCooldown > 0)
+      collisionCooldown--;
+    if (flashTicks > 0)
+      flashTicks--;
     if (popupTicks > 0) {
       popupTicks--;
       popupY += 1; // Float upward gently
@@ -1393,6 +1435,8 @@ void MouseClicked(int button, int state, int x, int y) {
 
 int main(int argc, char *argv[]) {
   InitRandomizer();
+  allocateMemory();
+  atexit(freeMemory);
   initializeBoard();
 
   glutInit(&argc, argv);
